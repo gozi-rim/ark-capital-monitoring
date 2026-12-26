@@ -26,7 +26,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/transactions", label: "Transactions", icon: ListOrdered },
   { href: "/alerts", label: "Risk Alerts", icon: ShieldAlert },
   { href: "/ingestion", label: "Ingestion Audit", icon: FileSearch },
-  { href: "/intelligence", label: "Intelligence", icon: Activity, phaseNote: "Phase 4" },
+  { href: "/intelligence", label: "Intelligence", icon: Activity },
 ];
 
 export function AppShell({

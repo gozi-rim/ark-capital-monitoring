@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { AlertCircle, ArrowLeft, CheckCircle2, Save } from "lucide-react";
+import { CompanyInlineBrief } from "@/components/ai/CompanyInlineBrief";
 import { CashFlowCharts } from "@/components/shared/CashFlowCharts";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import {
@@ -493,6 +494,13 @@ export function CompanyProfileView({
           </div>
         </section>
       </div>
+
+      {/* Grounded AI Company Brief */}
+      <CompanyInlineBrief
+        slug={snapshot.slug}
+        companyName={snapshot.name}
+        onInspectEmail={setSelectedEmailId}
+      />
 
       {/* Company Risk Alerts & Unsuccessful Attempts */}
       <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
