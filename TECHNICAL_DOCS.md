@@ -1,5 +1,8 @@
 # Technical Documentation: Ark Capital Transaction Monitoring Platform
 
+- **Live Application:** https://ark-capital-monitoring.vercel.app
+- **GitHub Repository:** https://github.com/gozi-rim/ark-capital-monitoring
+
 This document covers the six technical areas requested in Section 8 of the Ark Capital Stage Two Technical Engineering Assessment.
 
 ---
@@ -12,11 +15,11 @@ This document covers the six technical areas requested in Section 8 of the Ark C
 | :--- | :--- | :--- |
 | Web Framework | Next.js 16.5 (App Router, Turbopack) | Server-rendered authenticated views and REST API route handlers |
 | Language | TypeScript 5 | End-to-end type safety across parsers, financial math, APIs, and UI |
-| Styling & Icons | Tailwind CSS v4, Lucide React | Tokenized institutional design system (Brand Option 2 default, Option 1 backup) |
+| Styling & Icons | Tailwind CSS v4, Lucide React | Tokenized institutional navy design system (deep navy `#0F2942`, navy-tinted ink `#0B1527`, white canvas, cool slate `#F8FAFC` sidebar, Plus Jakarta Sans and JetBrains Mono) |
 | Charts | Recharts 3 | Daily cash flow bars, net cash flow lines, and liquidity floor trajectory charts |
 | Database & Auth | Supabase (PostgreSQL, Auth, RLS) | Persistent ledger, raw email archive, company-scoped Row-Level Security |
 | Validation | Zod 4 | Runtime validation on API payloads, risk thresholds, and structured AI outputs |
-| AI Provider | Google Gemini API (OpenAI-compatible) | Grounded financial briefings and Q&A (`gemini-3.5-flash-lite` default with fallback chain) |
+| AI Provider | Cerebras Cloud & NVIDIA NIM (OpenAI-compatible) | Grounded financial briefings and Q&A (Cerebras `qwen-3.8-27b` primary, NVIDIA NIM secondary, optional Google Gemini and Groq fallbacks) |
 | Testing | Vitest 5 | Automated unit and parity tests covering ingestion, finance, risk, and AI grounding |
 | Hosting | Vercel | Production Next.js deployment |
 
@@ -41,13 +44,14 @@ This document covers the six technical areas requested in Section 8 of the Ark C
 |  Pure Deterministic Lib |          |  Grounded AI Layer (Server)  |
 |  - csv-parser.ts        |          |  - context-builder.ts        |
 |  - mbox-parser.ts       |          |  - prompts.ts                |
-|  - email-parser.ts      |          |  - client.ts (Gemini/Groq)   |
+|  - email-parser.ts      |          |  - client.ts (failover)      |
 |  - ledger-ordering.ts   |          |  - verifier.ts               |
 |  - analytics.ts         |          +--------------+---------------+
 |  - risk-engine.ts       |                         |
 +------------+------------+                         v
-             |                         Google AI Studio Gemini API
-             v                         (Bearer Auth, JSON Mode)
+             |                         OpenAI-Compatible LLM APIs
+             |                         (Cerebras primary, NVIDIA NIM,
+             v                         optional Gemini & Groq)
 +-------------------------------------------------------------------+
 |  Supabase PostgreSQL (10 Tables + Row-Level Security)             |
 |  companies, bank_accounts, user_profiles, user_company_access,    |
@@ -92,6 +96,20 @@ Each raw email is evaluated in strict order and assigned exactly one disposition
 6. **`unmapped_account`:** Quarantines valid transactions whose `(bank_name, account_suffix)` pair is absent from the supplied registry (such as Bank A `*9999` and Bank B `**7777`).
 7. **`duplicate` vs `posted`:** Within each batch, direct original bank alerts are ranked ahead of resends (`<resend-...>`) and forwarded copies (`Fwd:`), ensuring canonical messages post even when duplicates appear earlier in an unordered export (`<forward-txn072>`, `<resend-hb057>`, `<resend-txn039>`). Deduplication checks `(bank_name, account_suffix, reference)` and existing posted `Message-ID` values against PostgreSQL, backed by the database unique constraint `UNIQUE (bank_account_id, reference)`.
 
+### Verified 200-Email Classification Counts
+
+Running the ingestion pipeline on the 200-email export produces identical results for both `.csv` and `.mbox` files (verified in `tests/ingestion/dataset-audit.test.ts`), with zero silent drops:
+
+| Disposition | Count | Verified Breakdown |
+| :--- | ---: | :--- |
+| `posted` | 182 | 91 Alpha Commodities (`TXN001` to `TXN091`: 39 credits, 52 debits) and 91 Horizon Trading (`HB001` to `HB091`: 41 credits, 50 debits) |
+| `duplicate` | 11 | 5 exact `Message-ID` duplicates, 3 bank resends, and 3 forwarded duplicates |
+| `unsuccessful_attempt` | 1 | `TXNFAILED` (₦7,500,000.00 insufficient funds; stored for operational awareness and excluded from balances) |
+| `unmapped_account` | 2 | Bank A `*9999` (`TXNUNKNOWN`) and Bank B `**7777` (`HBUNMAPPED`) |
+| `non_transaction` | 2 | Monthly service update and scheduled maintenance notice |
+| `validation_error` | 2 | `TXNINCOMPLETE` (`unavailable` amount) and `HBINCOMPLETE` (`amount unreadable`) |
+| **Total** | **200** | **100% CSV/MBOX parity; every raw email archived for inspection** |
+
 ### Traceability
 
 Every `transactions` row references `raw_email_id`, and every `risk_alerts` row links to its `related_raw_email_id` and `related_transaction_refs`. Officers can click any transaction, exception, alert, or AI citation chip to inspect the exact original email in `RawEmailDrawer`.
@@ -111,7 +129,7 @@ Every `transactions` row references `raw_email_id`, and every `risk_alerts` row 
 
 `src/lib/risk/risk-engine.ts` evaluates eight rules whenever new batches are ingested or a monitoring officer edits company thresholds:
 
-1. **`low_liquidity` (Mandatory, Option A Daily Grouping):** One alert per WAT calendar day where estimated balance drops below the company liquidity floor. Tracking the full intraday/daily timeline captures Alpha Commodities' 7 breach days (22 Dec and 25 Dec to 30 Dec; trough ₦395,000.00 at `TXN026`) even though closing balance recovered to ₦2,655,000.00 on 31 Dec.
+1. **`low_liquidity` (Mandatory, Daily Grouping):** One alert per WAT calendar day where estimated balance drops below the company liquidity floor. Tracking the full intraday/daily timeline captures Alpha Commodities' 7 breach days (22 Dec and 25 Dec to 30 Dec; trough ₦395,000.00 at `TXN026`) even though closing balance recovered to ₦2,655,000.00 on 31 Dec.
 2. **`large_outgoing_transfer` (Mandatory):** Flags posted debits exceeding the company large-outgoing limit (`TXN002`, `TXN010`, `TXN045`, `TXN071` on Alpha; `HB009`, `HB021`, `HB045`, `HB071` on Horizon).
 3. **`persistent_negative_cashflow`:** Flags consecutive days where daily outflows exceed inflows (default 3+ days; catches Alpha 24 Dec to 26 Dec).
 4. **`counterparty_concentration`:** Flags any single outflow counterparty accounting for >= 20% of outflows across 2+ debits (Alpha: `XYZ Suppliers` 22.3%, `Warehouse charges` 20.9%; Horizon: `Depot services` 22.1%).
@@ -140,7 +158,7 @@ Every `transactions` row references `raw_email_id`, and every `risk_alerts` row 
 3. **Structured Output Validation (`schemas.ts`):** Requests JSON mode (`response_format: { type: "json_object" }`) and validates responses strictly against Zod schemas.
 4. **Post-Generation Grounding Verification (`verifier.ts`):** Scans both structured citation arrays and prose tokens (`TXN...`, `HB...`) against the exact set of references present in the context packet. Unverified references are stripped and surfaced transparently in the grounding audit banner; verified references become clickable buttons opening `RawEmailDrawer`. Stray em dashes are normalized automatically.
 5. **Fingerprint Caching (`ai_insights_cache`):** Briefs are cached by SHA-256 `data_fingerprint` of the verified context packet. Opening `/intelligence` or `/companies/[slug]` serves cached briefs without redundant API calls; new uploads or threshold updates automatically invalidate the fingerprint.
-6. **Resilient Server-Side Adapter (`client.ts`):** Keeps API keys strictly server-side using Bearer authentication across OpenAI-compatible endpoints with automatic failover (`CEREBRAS_API_KEY` primary: `qwen-3.8-27b` -> `gpt-oss-120b`, `NVIDIA_API_KEY` secondary: `nvidia/nemotron-3.5-super-vl-120b-a12b` -> `deepseek-ai/deepseek-v4.1-flash` -> `meta/llama-3.3-70b-instruct`, optional `GEMINI_API_KEY` and `GROQ_API_KEY` fallbacks), automatic retry without `response_format` when a model rejects JSON mode, HTTP `410` EOL skip handling, request timeouts (`25s`), and plain-English error responses.
+6. **Resilient Server-Side Adapter (`client.ts`):** Keeps API keys strictly server-side using Bearer authentication across OpenAI-compatible endpoints with automatic failover: Cerebras Cloud primary (`CEREBRAS_API_KEY`: `qwen-3.8-27b` -> `gpt-oss-120b`), NVIDIA NIM secondary (`NVIDIA_API_KEY`: `nvidia/nemotron-3.5-super-vl-120b-a12b` -> `deepseek-ai/deepseek-v4.1-flash` -> `meta/llama-3.3-70b-instruct`), and optional Google Gemini (`GEMINI_API_KEY`: `gemini-3.5-flash-lite` -> `gemini-flash-lite-latest` -> `gemini-3.8-flash`) and Groq (`GROQ_API_KEY`: `llama-3.3-70b-versatile`) fallbacks. Includes automatic retry without `response_format` when a model rejects JSON mode, automatic failover on retryable HTTP statuses (including `410` EOL models and `429` rate limits) or schema mismatches, `25s` request timeouts, and plain-English error responses.
 
 ---
 
@@ -159,7 +177,7 @@ Every `transactions` row references `raw_email_id`, and every `risk_alerts` row 
 - **Bank Format Coverage:** Parsers target Bank A and Bank B notification structures; onboarding a third bank requires adding a new template extractor module.
 - **Synchronous File Upload:** Uploads are capped at 10 MB and processed inline in a single HTTP request (appropriate for hundreds to low thousands of emails).
 - **Manual Export Import:** Automated live mailbox ingestion (IMAP/Gmail API/webhook) is deferred beyond MVP.
-- **Free-Tier LLM Constraints:** Free-tier Google AI Studio requests are subject to provider rate limits and product-improvement terms on non-sensitive/synthetic data.
+- **Free-Tier LLM Constraints:** Free-tier API requests across Cerebras Cloud, NVIDIA NIM, and optional Google Gemini or Groq fallbacks are subject to provider rate limits, model lifecycle changes, and standard free-tier data terms (appropriate for synthetic assessment data, not production client records).
 
 ---
 
@@ -171,3 +189,18 @@ Every `transactions` row references `raw_email_id`, and every `risk_alerts` row 
 - **Enterprise Auth & Governance:** Add multi-tenant `organization_id` isolation, SSO/SAML and MFA enforcement, immutable audit logs for threshold changes and alert resolutions, and KMS-managed secret rotation.
 - **AI Privacy & Observability:** Migrate from free-tier LLM keys to paid enterprise endpoints with zero data retention, track latency/token/grounding-failure metrics in structured logs, and evaluate citation accuracy continuously on regression fixtures.
 - **CI/CD & Monitoring:** Run `npm test`, `npm run typecheck`, `npm run build`, and Playwright E2E checks in GitHub Actions on every pull request, paired with Sentry error monitoring and uptime checks on Vercel.
+
+---
+
+## Actual Development Hours
+
+Total active AI-assisted engineering time: **3.0 hours** (1.50 hours core MVP build plus 1.50 hours post-MVP design, AI failover, and landing page refinement).
+
+| Workstream | Scope | Time Spent |
+| :--- | :--- | ---: |
+| Dataset Audit & Architecture | 200-email export analysis, schema and RLS design, deterministic reconciliation plan | 0.25 hrs |
+| Ingestion, Database & Tests | Next.js scaffold, Supabase migrations/RLS, CSV and MBOX parsers, HTML sanitizer, Vitest parity suite | 0.30 hrs |
+| Finance, Risk & Core UI | Integer-kobo ledger math, 8 risk rules, dashboards, company profiles, transaction register, alert workflow | 0.40 hrs |
+| Grounded AI & Initial Deploy | Context builder, Zod schemas, citation verifier, `/intelligence` workspace, initial QA and Vercel deployment | 0.55 hrs |
+| UI Redesign, AI Failover & Polish | Institutional navy design system, Cerebras and NVIDIA NIM failover, public landing page, brand assets, motion/shadow and documentation cleanup | 1.50 hrs |
+| **Total** | | **3.00 hrs** |
