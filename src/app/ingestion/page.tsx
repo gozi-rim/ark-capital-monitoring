@@ -23,10 +23,15 @@ export default async function IngestionPage() {
           Ingestion
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Upload .csv or .mbox bank exports and review email classifications.
+          {auth?.role === "monitoring_officer"
+            ? "Upload .csv or .mbox bank exports and review email classifications."
+            : "Review email classifications for your assigned companies."}
         </p>
       </div>
-      <UploadBatchPanel supabaseConfigured={configured} />
+      <UploadBatchPanel
+        supabaseConfigured={configured}
+        userRole={auth?.role ?? "company_analyst"}
+      />
     </AppShell>
   );
 }

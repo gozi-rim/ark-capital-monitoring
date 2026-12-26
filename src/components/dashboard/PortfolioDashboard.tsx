@@ -18,6 +18,7 @@ import {
   RISK_RULE_LABELS,
 } from "@/lib/format/display";
 import { formatNgn } from "@/lib/ingestion/money";
+import type { UserRole } from "@/lib/types/database";
 
 interface RecentTxItem {
   id: string;
@@ -47,6 +48,7 @@ export function PortfolioDashboard({
   openAlerts,
   alertCounts,
   companyAlertCounts,
+  userRole = "company_analyst",
 }: {
   snapshot: PortfolioFinancialSnapshot;
   recentTransactions: RecentTxItem[];
@@ -58,8 +60,10 @@ export function PortfolioDashboard({
     resolved: number;
   };
   companyAlertCounts: Record<string, { open: number; high: number }>;
+  userRole?: UserRole;
 }) {
   const [selectedEmailId, setSelectedEmailId] = useState<string | null>(null);
+  const isOfficer = userRole === "monitoring_officer";
 
   const chartData = snapshot.portfolioDailySeries.map((day) => ({
     date: day.date,
@@ -89,13 +93,15 @@ export function PortfolioDashboard({
         </div>
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
-          <Link
-            href="/ingestion"
-            className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle whitespace-nowrap"
-          >
-            <Upload className="h-3.5 w-3.5" strokeWidth={1.65} />
-            <span>Upload export</span>
-          </Link>
+          {isOfficer && (
+            <Link
+              href="/ingestion"
+              className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle whitespace-nowrap"
+            >
+              <Upload className="h-3.5 w-3.5" strokeWidth={1.65} />
+              <span>Upload export</span>
+            </Link>
+          )}
           <Link
             href="/alerts"
             className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover whitespace-nowrap"

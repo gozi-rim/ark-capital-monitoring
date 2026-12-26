@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AlertCircle, Mail, X } from "lucide-react";
 import { cleanDisplayText } from "@/lib/format/display";
 import { DispositionBadge } from "./StatusBadge";
@@ -88,17 +89,20 @@ export function RawEmailDrawer({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [emailId, onClose]);
 
-  if (!emailId) {
+  if (!emailId || typeof document === "undefined") {
     return null;
   }
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-[#0b1527]/25 backdrop-blur-[1px] flex justify-end motion-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Email Notification"
+      className="fixed inset-0 z-[60] bg-[#0b1527]/25 backdrop-blur-[1px] flex justify-end motion-backdrop"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-white h-full overflow-y-auto border-l border-border-subtle shadow-[0_24px_60px_-24px_rgba(11,21,39,0.28)] p-6 sm:p-7 motion-drawer-right"
+        className="relative z-[61] w-full max-w-2xl bg-white h-full overflow-y-auto border-l border-border-subtle shadow-[0_24px_60px_-24px_rgba(11,21,39,0.28)] p-6 sm:p-7 motion-drawer-right"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-border-subtle">
@@ -178,6 +182,7 @@ export function RawEmailDrawer({
           </div>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

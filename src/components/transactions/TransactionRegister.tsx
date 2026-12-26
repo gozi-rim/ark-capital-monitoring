@@ -280,18 +280,18 @@ export function TransactionRegister({
       {/* Register Table */}
       <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
+          <table className="w-full text-[12.5px]">
             <thead>
-              <tr className="border-b border-border-subtle text-xs text-ink-muted">
-                <th className="px-3.5 py-3 text-left font-medium whitespace-nowrap">Date (WAT)</th>
-                <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Company</th>
-                <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Ref</th>
-                <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Type</th>
-                <th className="px-3 py-3 text-left font-medium">Counterparty</th>
-                <th className="px-3 py-3 text-right font-medium whitespace-nowrap">Amount</th>
-                <th className="px-3 py-3 text-right font-medium whitespace-nowrap">Est. bal.</th>
-                <th className="px-3 py-3 text-right font-medium whitespace-nowrap">Reported</th>
-                <th className="px-3.5 py-3 text-right font-medium whitespace-nowrap">Source</th>
+              <tr className="border-b border-border-subtle text-[11.5px] text-ink-muted">
+                <th className="pl-3.5 pr-2 py-3 text-left font-medium whitespace-nowrap">Date (WAT)</th>
+                <th className="px-2 py-3 text-left font-medium whitespace-nowrap">Company</th>
+                <th className="px-2 py-3 text-left font-medium whitespace-nowrap">Ref</th>
+                <th className="px-2 py-3 text-left font-medium whitespace-nowrap">Type</th>
+                <th className="px-2 py-3 text-left font-medium">Counterparty</th>
+                <th className="px-2 py-3 text-right font-medium whitespace-nowrap">Amount</th>
+                <th className="px-2 py-3 text-right font-medium whitespace-nowrap">Est. bal.</th>
+                <th className="px-2 py-3 text-right font-medium whitespace-nowrap">Reported</th>
+                <th className="pl-2 pr-3.5 py-3 text-right font-medium whitespace-nowrap">Source</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
@@ -308,77 +308,103 @@ export function TransactionRegister({
                   </td>
                 </tr>
               ) : (
-                data.items.map((tx) => (
-                  <tr key={tx.id} className="hover:bg-surface-hover transition-colors">
-                    <td className="px-3.5 py-2.5 text-xs text-ink-secondary whitespace-nowrap tabular-nums">
-                      {formatWatDateTime(tx.transactionTimestampIso)}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
-                      <p className="text-[12.5px] font-medium text-ink-primary">
-                        {tx.companyName}
-                      </p>
-                      <p className="text-[11px] text-ink-muted">
-                        {tx.bankName} · <span className="font-mono">{tx.maskedLabel}</span>
-                      </p>
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-xs font-medium text-ink-primary whitespace-nowrap">
-                      {tx.reference}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
-                      <TxTypeBadge txType={tx.txType} />
-                    </td>
-                    <td className="px-3 py-2.5 max-w-[190px]">
-                      <p className="text-[12.5px] text-ink-primary truncate">
-                        {tx.counterparty}
-                      </p>
-                      <p className="text-[11px] text-ink-muted truncate">{tx.description}</p>
-                    </td>
-                    <td
-                      className={`px-3 py-2.5 text-right text-[12.5px] font-semibold whitespace-nowrap ${
-                        tx.txType === "credit" ? "text-status-healthy" : "text-ink-primary"
-                      }`}
-                    >
-                      <MoneyAmount
-                        kobo={tx.txType === "credit" ? tx.amountKobo : -tx.amountKobo}
-                        showSign
-                      />
-                    </td>
-                    <td className="px-3 py-2.5 text-right text-[12.5px] text-ink-primary whitespace-nowrap">
-                      {tx.estimatedBalanceAfterKobo !== null ? (
-                        <MoneyAmount kobo={tx.estimatedBalanceAfterKobo} />
-                      ) : (
-                        <span className="text-xs text-ink-muted">N/A</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                      {tx.reportedBalanceKobo !== null ? (
-                        <div>
-                          <p className="text-[12.5px] text-ink-primary">
-                            <MoneyAmount kobo={tx.reportedBalanceKobo} />
+                data.items.map((tx) => {
+                  const [watDate, watTime] = formatWatDateTime(
+                    tx.transactionTimestampIso
+                  ).split(", ");
+                  return (
+                    <tr key={tx.id} className="hover:bg-surface-hover transition-colors">
+                      <td className="pl-3.5 pr-2 py-2.5 whitespace-nowrap tabular-nums">
+                        <p className="text-[12px] text-ink-primary leading-tight">
+                          {watDate}
+                        </p>
+                        {watTime && (
+                          <p className="text-[11px] text-ink-muted leading-tight mt-0.5">
+                            {watTime}
                           </p>
-                          {tx.balanceDiscrepancyKobo !== null &&
-                            tx.balanceDiscrepancyKobo !== 0 && (
-                              <p className="text-[11px] text-status-critical tabular-nums">
-                                Diff{" "}
-                                {formatNgn(tx.balanceDiscrepancyKobo, { showSign: true })}
-                              </p>
-                            )}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-ink-muted">None</span>
-                      )}
-                    </td>
-                    <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedEmailId(tx.rawEmailId)}
-                        className="text-xs font-medium text-brand-accent hover:underline cursor-pointer"
+                        )}
+                      </td>
+                      <td className="px-2 py-2.5 max-w-[138px]">
+                        <p
+                          className="text-[12px] font-medium text-ink-primary truncate"
+                          title={tx.companyName}
+                        >
+                          {tx.companyName}
+                        </p>
+                        <p
+                          className="text-[11px] text-ink-muted truncate"
+                          title={`${tx.bankName} · ${tx.maskedLabel}`}
+                        >
+                          {tx.bankName} · <span className="font-mono">{tx.maskedLabel}</span>
+                        </p>
+                      </td>
+                      <td className="px-2 py-2.5 font-mono text-[11.5px] font-medium text-ink-primary whitespace-nowrap">
+                        {tx.reference}
+                      </td>
+                      <td className="px-2 py-2.5 whitespace-nowrap">
+                        <TxTypeBadge txType={tx.txType} />
+                      </td>
+                      <td className="px-2 py-2.5 max-w-[155px]">
+                        <p
+                          className="text-[12px] text-ink-primary truncate"
+                          title={tx.counterparty}
+                        >
+                          {tx.counterparty}
+                        </p>
+                        <p
+                          className="text-[11px] text-ink-muted truncate"
+                          title={tx.description}
+                        >
+                          {tx.description}
+                        </p>
+                      </td>
+                      <td
+                        className={`px-2 py-2.5 text-right text-[12px] font-semibold whitespace-nowrap tabular-nums ${
+                          tx.txType === "credit" ? "text-status-healthy" : "text-ink-primary"
+                        }`}
                       >
-                        Email
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                        <MoneyAmount
+                          kobo={tx.txType === "credit" ? tx.amountKobo : -tx.amountKobo}
+                          showSign
+                        />
+                      </td>
+                      <td className="px-2 py-2.5 text-right text-[12px] text-ink-primary whitespace-nowrap tabular-nums">
+                        {tx.estimatedBalanceAfterKobo !== null ? (
+                          <MoneyAmount kobo={tx.estimatedBalanceAfterKobo} />
+                        ) : (
+                          <span className="text-xs text-ink-muted">N/A</span>
+                        )}
+                      </td>
+                      <td className="px-2 py-2.5 text-right whitespace-nowrap tabular-nums">
+                        {tx.reportedBalanceKobo !== null ? (
+                          <div>
+                            <p className="text-[12px] text-ink-primary">
+                              <MoneyAmount kobo={tx.reportedBalanceKobo} />
+                            </p>
+                            {tx.balanceDiscrepancyKobo !== null &&
+                              tx.balanceDiscrepancyKobo !== 0 && (
+                                <p className="text-[11px] text-status-critical tabular-nums">
+                                  Diff{" "}
+                                  {formatNgn(tx.balanceDiscrepancyKobo, { showSign: true })}
+                                </p>
+                              )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-ink-muted">None</span>
+                        )}
+                      </td>
+                      <td className="pl-2 pr-3.5 py-2.5 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedEmailId(tx.rawEmailId)}
+                          className="text-xs font-medium text-brand-accent hover:underline cursor-pointer"
+                        >
+                          Email
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

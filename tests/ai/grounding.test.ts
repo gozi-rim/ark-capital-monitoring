@@ -302,7 +302,7 @@ describe("AI Grounding Context, Citation Verifier, and Client Fallbacks", () => 
     expect(result.data.liquidityAssessment.statusLabel).toBe("Watch");
   });
 
-  it("prioritizes Cerebras, fails over on HTTP 429/410 to NVIDIA, and retries without response_format on HTTP 400", async () => {
+  it("prioritizes Cerebras, fails over on HTTP 429 to NVIDIA, and retries without response_format on HTTP 400", async () => {
     process.env.CEREBRAS_API_KEY = "test-cerebras-placeholder";
     process.env.NVIDIA_API_KEY = "test-nvidia-placeholder";
     delete process.env.CEREBRAS_MODEL;
@@ -347,17 +347,7 @@ describe("AI Grounding Context, Citation Verifier, and Client Fallbacks", () => 
 
       if (
         entry.url.includes("integrate.api.nvidia.com") &&
-        entry.model === "nvidia/nemotron-3.5-super-vl-120b-a12b"
-      ) {
-        return new Response(JSON.stringify({ error: "model gone" }), {
-          status: 410,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-
-      if (
-        entry.url.includes("integrate.api.nvidia.com") &&
-        entry.model === "deepseek-ai/deepseek-v4.1-flash" &&
+        entry.model === "nvidia/nemotron-3.5-lightning-30b-a3b" &&
         entry.hasResponseFormat
       ) {
         return new Response(
@@ -384,22 +374,22 @@ describe("AI Grounding Context, Citation Verifier, and Client Fallbacks", () => 
     expect(recorded.map((c) => c.url)).toEqual([
       "https://api.cerebras.ai/v1/chat/completions",
       "https://api.cerebras.ai/v1/chat/completions",
-      "https://integrate.api.nvidia.com/v1/chat/completions",
+      "https://api.cerebras.ai/v1/chat/completions",
       "https://integrate.api.nvidia.com/v1/chat/completions",
       "https://integrate.api.nvidia.com/v1/chat/completions",
     ]);
     expect(recorded[0].model).toBe("qwen-3.8-27b");
     expect(recorded[1].model).toBe("gpt-oss-120b");
-    expect(recorded[2].model).toBe("nvidia/nemotron-3.5-super-vl-120b-a12b");
+    expect(recorded[2].model).toBe("inkling-2-small");
     expect(recorded[3]).toMatchObject({
-      model: "deepseek-ai/deepseek-v4.1-flash",
+      model: "nvidia/nemotron-3.5-lightning-30b-a3b",
       hasResponseFormat: true,
     });
     expect(recorded[4]).toMatchObject({
-      model: "deepseek-ai/deepseek-v4.1-flash",
+      model: "nvidia/nemotron-3.5-lightning-30b-a3b",
       hasResponseFormat: false,
     });
-    expect(result.modelName).toBe("deepseek-ai/deepseek-v4.1-flash");
+    expect(result.modelName).toBe("nvidia/nemotron-3.5-lightning-30b-a3b");
     expect(result.data.supportingEvidence[0].ref).toBe("TXN026");
   });
 
@@ -426,5 +416,40 @@ describe("AI Grounding Context, Citation Verifier, and Client Fallbacks", () => 
       name: "AiServiceError",
       status: 502,
     });
+  });
+
+  it("sanitizes raw upstream HTTP 410 JSON error bodies so internal details never leak", async () => {
+    delete process.env.CEREBRAS_API_KEY;
+    process.env.NVIDIA_API_KEY = "test-nvidia-placeholder";
+    delete process.env.NVIDIA_MODEL;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GROQ_API_KEY;
+
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const mockFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({ status: 410, title: "Gone", detail: "Model retired" }),
+        { status: 410, headers: { "Content-Type": "application/json" } }
+      );
+
+    let caught: Error | null = null;
+    try {
+      await callStructuredLlm({
+        systemPrompt: "Return JSON.",
+        userMessage: "Question",
+        schema: qaResponseSchema,
+        fetchImpl: mockFetch,
+      });
+    } catch (error) {
+      caught = error as Error;
+    }
+
+    expect(caught).not.toBeNull();
+    expect(caught?.name).toBe("AiServiceError");
+    expect(caught?.message).not.toContain("410");
+    expect(caught?.message).not.toContain("Gone");
+    expect(caught?.message).not.toContain("{");
+    expect(caught?.message).not.toContain("Model retired");
+    expect(errSpy).toHaveBeenCalled();
   });
 });

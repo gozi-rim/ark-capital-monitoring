@@ -5,7 +5,7 @@ import { AlertCircle, CheckCircle2, Upload } from "lucide-react";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import { DispositionBadge } from "@/components/shared/StatusBadge";
 import { cleanDisplayText, formatWatDateTime } from "@/lib/format/display";
-import type { EmailDisposition } from "@/lib/types/database";
+import type { EmailDisposition, UserRole } from "@/lib/types/database";
 
 interface BatchSummary {
   id: string;
@@ -57,9 +57,12 @@ interface UploadResponse {
 
 export function UploadBatchPanel({
   supabaseConfigured,
+  userRole = "company_analyst",
 }: {
   supabaseConfigured: boolean;
+  userRole?: UserRole;
 }) {
+  const isOfficer = userRole === "monitoring_officer";
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -163,157 +166,182 @@ export function UploadBatchPanel({
         </div>
       )}
 
-      {/* Upload Dropzone */}
-      <section className="space-y-4">
-        <div
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={handleDrop}
-          className={`rounded-xl border border-dashed px-6 py-10 text-center transition-colors ${
-            dragging
-              ? "border-brand-primary bg-brand-primary-soft/50"
-              : "border-border-strong bg-surface-sidebar hover:border-brand-primary/60 hover:bg-brand-primary-soft/20"
-          }`}
-        >
-          <span className="h-10 w-10 mx-auto rounded-lg bg-white border border-border-subtle flex items-center justify-center text-brand-primary">
-            <Upload className="h-4 w-4" strokeWidth={1.65} />
-          </span>
-          <p className="mt-3.5 text-sm font-medium text-ink-primary">
-            Drop a .csv or .mbox export here, or browse files
-          </p>
-          <p className="mt-1 text-xs text-ink-muted">
-            Bank A and Bank B formats · duplicates skipped · max 10 MB
-          </p>
+      {/* Upload Dropzone (Officers Only) */}
+      {isOfficer ? (
+        <section className="space-y-4">
+          <div
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+            className={`rounded-xl border border-dashed px-6 py-10 text-center transition-colors ${
+              dragging
+                ? "border-brand-primary bg-brand-primary-soft/50"
+                : "border-border-strong bg-surface-sidebar hover:border-brand-primary/60 hover:bg-brand-primary-soft/20"
+            }`}
+          >
+            <span className="h-10 w-10 mx-auto rounded-lg bg-white border border-border-subtle flex items-center justify-center text-brand-primary">
+              <Upload className="h-4 w-4" strokeWidth={1.65} />
+            </span>
+            <p className="mt-3.5 text-sm font-medium text-ink-primary">
+              Drop a .csv or .mbox export here, or browse files
+            </p>
+            <p className="mt-1 text-xs text-ink-muted">
+              Bank A and Bank B formats · duplicates skipped · max 10 MB
+            </p>
 
-          <label className="mt-5 inline-flex items-center px-4 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors cursor-pointer">
-            <input
-              type="file"
-              accept=".csv,.mbox"
-              className="sr-only"
-              disabled={uploading || !supabaseConfigured}
-              onChange={handleFileChange}
-            />
-            <span>{uploading ? "Processing..." : "Select file"}</span>
-          </label>
-        </div>
-
-        {error && (
-          <div className="p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
-            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-            <p>{error}</p>
+            <label className="mt-5 inline-flex items-center px-4 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors cursor-pointer">
+              <input
+                type="file"
+                accept=".csv,.mbox"
+                className="sr-only"
+                disabled={uploading || !supabaseConfigured}
+                onChange={handleFileChange}
+              />
+              <span>{uploading ? "Processing..." : "Select file"}</span>
+            </label>
           </div>
-        )}
 
-        {lastUpload && (
-          <div className="rounded-xl bg-status-healthy-bg/70 px-5 py-4 space-y-3">
-            <div className="flex items-center gap-2 text-status-healthy text-[13px] font-medium">
-              <CheckCircle2 className="h-4 w-4" strokeWidth={1.65} />
-              <span>
-                Processed {lastUpload.fileName} ({lastUpload.fileFormat.toUpperCase()})
-              </span>
+          {error && (
+            <div className="p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
+              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
+              <p>{error}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs tabular-nums">
-              {[
-                { label: "Total", value: lastUpload.counts.total },
-                { label: "Posted", value: lastUpload.counts.posted },
-                { label: "Duplicates", value: lastUpload.counts.duplicate },
-                { label: "Failed", value: lastUpload.counts.unsuccessfulAttempt },
-                { label: "Notices", value: lastUpload.counts.nonTransaction },
-                { label: "Unmapped", value: lastUpload.counts.unmappedAccount },
-                { label: "Errors", value: lastUpload.counts.validationError },
-              ].map((stat) => (
-                <span key={stat.label} className="text-ink-secondary">
-                  {stat.label}{" "}
-                  <strong className="font-semibold text-ink-primary ml-1">
-                    {stat.value}
-                  </strong>
+          )}
+
+          {lastUpload && (
+            <div className="rounded-xl bg-status-healthy-bg/70 px-5 py-4 space-y-3">
+              <div className="flex items-center gap-2 text-status-healthy text-[13px] font-medium">
+                <CheckCircle2 className="h-4 w-4" strokeWidth={1.65} />
+                <span>
+                  Processed {lastUpload.fileName} ({lastUpload.fileFormat.toUpperCase()})
                 </span>
-              ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs tabular-nums">
+                {[
+                  { label: "Total", value: lastUpload.counts.total },
+                  { label: "Posted", value: lastUpload.counts.posted },
+                  { label: "Duplicates", value: lastUpload.counts.duplicate },
+                  { label: "Failed", value: lastUpload.counts.unsuccessfulAttempt },
+                  { label: "Notices", value: lastUpload.counts.nonTransaction },
+                  { label: "Unmapped", value: lastUpload.counts.unmappedAccount },
+                  { label: "Errors", value: lastUpload.counts.validationError },
+                ].map((stat) => (
+                  <span key={stat.label} className="text-ink-secondary">
+                    {stat.label}{" "}
+                    <strong className="font-semibold text-ink-primary ml-1">
+                      {stat.value}
+                    </strong>
+                  </span>
+                ))}
+              </div>
             </div>
+          )}
+        </section>
+      ) : (
+        <section className="space-y-4">
+          <div className="rounded-xl border border-border-subtle bg-surface-sidebar px-6 py-5">
+            <h2 className="text-[14px] font-semibold text-ink-primary">
+              Read-only access
+            </h2>
+            <p className="mt-1 text-xs text-ink-muted">
+              Bank export uploads are limited to monitoring officers. You can inspect email notifications for your assigned companies below.
+            </p>
           </div>
-        )}
-      </section>
+          {error && (
+            <div className="p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
+              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
+              <p>{error}</p>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Upload Batches Table */}
-      <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
-            Upload Batches
-          </h2>
-          <span className="text-xs text-ink-muted tabular-nums">
-            {batches.length} batch{batches.length === 1 ? "" : "es"}
-          </span>
-        </div>
+      {(isOfficer || batches.length > 0) && (
+        <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+              Upload Batches
+            </h2>
+            <span className="text-xs text-ink-muted tabular-nums">
+              {batches.length} batch{batches.length === 1 ? "" : "es"}
+            </span>
+          </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border-subtle text-xs text-ink-muted">
-                <th className="px-6 py-3 text-left font-medium">File</th>
-                <th className="px-4 py-3 text-left font-medium">Uploaded (WAT)</th>
-                <th className="px-4 py-3 text-right font-medium">Total</th>
-                <th className="px-4 py-3 text-right font-medium">Posted</th>
-                <th className="px-4 py-3 text-right font-medium">Duplicates</th>
-                <th className="px-4 py-3 text-right font-medium">Failed</th>
-                <th className="px-4 py-3 text-right font-medium">Unmapped</th>
-                <th className="px-6 py-3 text-right font-medium">Errors</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-subtle tabular-nums">
-              {batches.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-6 py-8 text-center text-sm text-ink-muted">
-                    No upload batches yet.
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border-subtle text-xs text-ink-muted">
+                  <th className="px-5 py-3 text-left font-medium">File</th>
+                  <th className="px-3.5 py-3 text-left font-medium">Uploaded (WAT)</th>
+                  <th className="px-3.5 py-3 text-right font-medium">Total</th>
+                  <th className="px-3.5 py-3 text-right font-medium">Posted</th>
+                  <th className="px-3.5 py-3 text-right font-medium">Duplicates</th>
+                  <th className="px-3.5 py-3 text-right font-medium">Failed</th>
+                  <th className="px-3.5 py-3 text-right font-medium">Notices</th>
+                  <th className="px-3.5 py-3 text-right font-medium">Unmapped</th>
+                  <th className="px-5 py-3 text-right font-medium">Errors</th>
                 </tr>
-              ) : (
-                batches.map((batch) => (
-                  <tr
-                    key={batch.id}
-                    onClick={() => setSelectedBatchId(batch.id)}
-                    className={`cursor-pointer transition-colors ${
-                      selectedBatchId === batch.id
-                        ? "bg-brand-primary-soft/65"
-                        : "hover:bg-surface-hover"
-                    }`}
-                  >
-                    <td className="px-6 py-3.5 text-[13px] font-medium text-ink-primary">
-                      {batch.file_name}
-                      <span className="ml-2 font-mono text-[11px] uppercase text-ink-muted">
-                        {batch.file_format}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-ink-secondary whitespace-nowrap">
-                      {formatWatDateTime(batch.created_at)}
-                    </td>
-                    <td className="px-4 py-3.5 text-right text-[13px]">
-                      {batch.total_emails}
-                    </td>
-                    <td className="px-4 py-3.5 text-right text-[13px] text-status-healthy font-semibold">
-                      {batch.posted_count}
-                    </td>
-                    <td className="px-4 py-3.5 text-right text-[13px] text-ink-secondary">
-                      {batch.duplicate_count}
-                    </td>
-                    <td className="px-4 py-3.5 text-right text-[13px] text-status-critical">
-                      {batch.unsuccessful_count}
-                    </td>
-                    <td className="px-4 py-3.5 text-right text-[13px] text-status-warning">
-                      {batch.unmapped_count}
-                    </td>
-                    <td className="px-6 py-3.5 text-right text-[13px] text-status-critical">
-                      {batch.validation_error_count}
+              </thead>
+              <tbody className="divide-y divide-border-subtle tabular-nums">
+                {batches.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="px-5 py-8 text-center text-sm text-ink-muted">
+                      No upload batches yet.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                ) : (
+                  batches.map((batch) => (
+                    <tr
+                      key={batch.id}
+                      onClick={() => setSelectedBatchId(batch.id)}
+                      className={`cursor-pointer transition-colors ${
+                        selectedBatchId === batch.id
+                          ? "bg-brand-primary-soft/65"
+                          : "hover:bg-surface-hover"
+                      }`}
+                    >
+                      <td className="px-5 py-3.5 text-[13px] font-medium text-ink-primary whitespace-nowrap">
+                        {batch.file_name}
+                        <span className="ml-2 font-mono text-[11px] uppercase text-ink-muted">
+                          {batch.file_format}
+                        </span>
+                      </td>
+                      <td className="px-3.5 py-3.5 text-xs text-ink-secondary whitespace-nowrap">
+                        {formatWatDateTime(batch.created_at)}
+                      </td>
+                      <td className="px-3.5 py-3.5 text-right text-[13px]">
+                        {batch.total_emails}
+                      </td>
+                      <td className="px-3.5 py-3.5 text-right text-[13px] text-status-healthy font-semibold">
+                        {batch.posted_count}
+                      </td>
+                      <td className="px-3.5 py-3.5 text-right text-[13px] text-ink-secondary">
+                        {batch.duplicate_count}
+                      </td>
+                      <td className="px-3.5 py-3.5 text-right text-[13px] text-status-critical">
+                        {batch.unsuccessful_count}
+                      </td>
+                      <td className="px-3.5 py-3.5 text-right text-[13px] text-ink-secondary">
+                        {batch.non_transaction_count}
+                      </td>
+                      <td className="px-3.5 py-3.5 text-right text-[13px] text-status-warning">
+                        {batch.unmapped_count}
+                      </td>
+                      <td className="px-5 py-3.5 text-right text-[13px] text-status-critical">
+                        {batch.validation_error_count}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {/* Email Audit Table */}
       <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">

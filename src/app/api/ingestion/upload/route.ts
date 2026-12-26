@@ -36,7 +36,7 @@ export async function POST(request: Request) {
       .eq("id", user.id)
       .maybeSingle();
 
-    if (profile && profile.role !== "monitoring_officer") {
+    if (!profile || profile.role !== "monitoring_officer") {
       return NextResponse.json(
         { error: "Only monitoring officers can upload bank notification exports." },
         { status: 403 }

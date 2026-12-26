@@ -11,7 +11,7 @@ MVP web application built for **Ark Capital's Stage Two Technical Engineering As
 | Role | Email | Password | Access Scope |
 | :--- | :--- | :--- | :--- |
 | Monitoring Officer | `officer@arkcapital.example` | `ArkMonitor2026!` | Full portfolio, batch uploads, threshold edits, alert workflow, AI briefs and Q&A |
-| Alpha Company Analyst | `alpha.analyst@arkcapital.example` | `AlphaAnalyst2026!` | Read and alert-note access scoped strictly to Alpha Commodities via PostgreSQL RLS |
+| Alpha Company Analyst | `alpha.analyst@arkcapital.example` | `AlphaAnalyst2026!` | Read-only access scoped strictly to Alpha Commodities via PostgreSQL RLS |
 
 ## Verified 200-Email Baseline Audit & Reconciliation
 

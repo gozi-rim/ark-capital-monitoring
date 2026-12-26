@@ -48,9 +48,13 @@ export const qaEvidenceSchema = z.object({
 
 export const qaResponseSchema = z.object({
   answer: z.string().min(5),
-  supportingEvidence: z.array(qaEvidenceSchema).max(15).default([]),
-  insufficientData: z.boolean(),
-  caveats: z.string().nullable().default(null),
+  supportingEvidence: z.array(qaEvidenceSchema).max(25).default([]),
+  insufficientData: z.boolean().default(false),
+  caveats: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((val) => val ?? null),
 });
 
 export type QaPayload = z.infer<typeof qaResponseSchema>;

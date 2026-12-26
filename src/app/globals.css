@@ -194,7 +194,7 @@ body {
 }
 
 .motion-page {
-  animation: ark-fade-in 200ms var(--ease-standard) both;
+  animation: ark-fade-in 200ms var(--ease-standard) backwards;
 }
 
 .motion-backdrop {

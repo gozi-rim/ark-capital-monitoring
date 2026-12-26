@@ -29,6 +29,12 @@ export async function PATCH(
   if (!auth) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
+  if (auth.role !== "monitoring_officer") {
+    return NextResponse.json(
+      { error: "Only monitoring officers can update alert status." },
+      { status: 403 }
+    );
+  }
 
   const { id } = await context.params;
   const parsedId = idSchema.safeParse(id);

@@ -43,6 +43,7 @@ export default async function AlertsPage({
         initialAlerts={alerts}
         initialCompany={company || "all"}
         initialSelectedId={alertId ?? null}
+        userRole={auth?.role ?? "company_analyst"}
       />
     </AppShell>
   );

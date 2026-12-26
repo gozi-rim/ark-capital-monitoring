@@ -46,6 +46,7 @@ export default async function DashboardPage() {
         openAlerts={data.openAlerts}
         alertCounts={data.alertCounts}
         companyAlertCounts={data.companyAlertCounts}
+        userRole={auth?.role ?? "company_analyst"}
       />
     </AppShell>
   );

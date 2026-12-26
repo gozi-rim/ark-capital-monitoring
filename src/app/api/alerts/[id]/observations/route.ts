@@ -28,6 +28,12 @@ export async function POST(
   if (!auth) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
+  if (auth.role !== "monitoring_officer") {
+    return NextResponse.json(
+      { error: "Only monitoring officers can log alert observations." },
+      { status: 403 }
+    );
+  }
 
   const { id } = await context.params;
   const parsedId = idSchema.safeParse(id);

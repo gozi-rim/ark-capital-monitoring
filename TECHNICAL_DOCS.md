@@ -19,7 +19,7 @@ This document covers the six technical areas requested in Section 8 of the Ark C
 | Charts | Recharts 3 | Daily cash flow bars, net cash flow lines, and liquidity floor trajectory charts |
 | Database & Auth | Supabase (PostgreSQL, Auth, RLS) | Persistent ledger, raw email archive, company-scoped Row-Level Security |
 | Validation | Zod 4 | Runtime validation on API payloads, risk thresholds, and structured AI outputs |
-| AI Provider | Cerebras Cloud & NVIDIA NIM (OpenAI-compatible) | Grounded financial briefings and Q&A (Cerebras `qwen-3.8-27b` primary, NVIDIA NIM secondary, optional Google Gemini and Groq fallbacks) |
+| AI Provider | Cerebras Cloud & NVIDIA NIM (OpenAI-compatible) | Grounded financial briefings and Q&A (Cerebras `qwen-3.8-27b`, `gpt-oss-120b`, `inkling-2-small` primary; NVIDIA NIM `nvidia/nemotron-3.5-lightning-30b-a3b` secondary; optional Gemini and Groq fallbacks) |
 | Testing | Vitest 5 | Automated unit and parity tests covering ingestion, finance, risk, and AI grounding |
 | Hosting | Vercel | Production Next.js deployment |
 
@@ -106,7 +106,7 @@ Running the ingestion pipeline on the 200-email export produces identical result
 | `duplicate` | 11 | 5 exact `Message-ID` duplicates, 3 bank resends, and 3 forwarded duplicates |
 | `unsuccessful_attempt` | 1 | `TXNFAILED` (₦7,500,000.00 insufficient funds; stored for operational awareness and excluded from balances) |
 | `unmapped_account` | 2 | Bank A `*9999` (`TXNUNKNOWN`) and Bank B `**7777` (`HBUNMAPPED`) |
-| `non_transaction` | 2 | Monthly service update and scheduled maintenance notice |
+| `non_transaction` | 2 | "Monthly service update" and "Scheduled maintenance notice" |
 | `validation_error` | 2 | `TXNINCOMPLETE` (`unavailable` amount) and `HBINCOMPLETE` (`amount unreadable`) |
 | **Total** | **200** | **100% CSV/MBOX parity; every raw email archived for inspection** |
 
@@ -158,7 +158,7 @@ Every `transactions` row references `raw_email_id`, and every `risk_alerts` row 
 3. **Structured Output Validation (`schemas.ts`):** Requests JSON mode (`response_format: { type: "json_object" }`) and validates responses strictly against Zod schemas.
 4. **Post-Generation Grounding Verification (`verifier.ts`):** Scans both structured citation arrays and prose tokens (`TXN...`, `HB...`) against the exact set of references present in the context packet. Unverified references are stripped and surfaced transparently in the grounding audit banner; verified references become clickable buttons opening `RawEmailDrawer`. Stray em dashes are normalized automatically.
 5. **Fingerprint Caching (`ai_insights_cache`):** Briefs are cached by SHA-256 `data_fingerprint` of the verified context packet. Opening `/intelligence` or `/companies/[slug]` serves cached briefs without redundant API calls; new uploads or threshold updates automatically invalidate the fingerprint.
-6. **Resilient Server-Side Adapter (`client.ts`):** Keeps API keys strictly server-side using Bearer authentication across OpenAI-compatible endpoints with automatic failover: Cerebras Cloud primary (`CEREBRAS_API_KEY`: `qwen-3.8-27b` -> `gpt-oss-120b`), NVIDIA NIM secondary (`NVIDIA_API_KEY`: `nvidia/nemotron-3.5-super-vl-120b-a12b` -> `deepseek-ai/deepseek-v4.1-flash` -> `meta/llama-3.3-70b-instruct`), and optional Google Gemini (`GEMINI_API_KEY`: `gemini-3.5-flash-lite` -> `gemini-flash-lite-latest` -> `gemini-3.8-flash`) and Groq (`GROQ_API_KEY`: `llama-3.3-70b-versatile`) fallbacks. Includes automatic retry without `response_format` when a model rejects JSON mode, automatic failover on retryable HTTP statuses (including `410` EOL models and `429` rate limits) or schema mismatches, `25s` request timeouts, and plain-English error responses.
+6. **Resilient Server-Side Adapter (`client.ts`):** Keeps API keys strictly server-side using Bearer authentication across OpenAI-compatible endpoints with automatic failover: Cerebras Cloud primary (`CEREBRAS_API_KEY`: `qwen-3.8-27b` with `disable_reasoning: true` -> `gpt-oss-120b` with `reasoning_effort: "low"` -> `inkling-2-small`), NVIDIA NIM secondary (`NVIDIA_API_KEY`: `nvidia/nemotron-3.5-lightning-30b-a3b` with `enable_thinking: false` and `max_tokens: 1600`), and optional Google Gemini (`GEMINI_API_KEY`: `gemini-3.5-flash-lite` -> `gemini-flash-lite-latest` -> `gemini-3.8-flash`) and Groq (`GROQ_API_KEY`: `llama-3.3-70b-versatile`) fallbacks. Includes automatic retry without `response_format` when a model rejects JSON mode, automatic failover on retryable HTTP statuses (including `410` EOL models and `429` rate limits) or schema mismatches, `12s` to `14s` per-attempt timeouts with a `45s` total budget, server-side diagnostic logging, and sanitized plain-English client error messages (raw upstream JSON never leaks to the UI).
 
 ---
 
@@ -167,7 +167,7 @@ Every `transactions` row references `raw_email_id`, and every `risk_alerts` row 
 ### Security Controls Implemented
 
 - **Authentication:** Supabase Auth enforced across all application routes and API handlers via Next.js 16 `src/proxy.ts` and server-side `getUser()` checks.
-- **Row-Level Security (RLS):** Enabled on all 10 tables via helper functions `is_monitoring_officer()` and `user_can_access_company(uuid)`. Verified live: `alpha.analyst@arkcapital.example` receives strictly 91 Alpha Commodities transactions and 17 Alpha alerts (0 Horizon Trading rows), cannot modify risk thresholds (`403`), and cannot access unmapped/noise emails or portfolio-wide AI queries.
+- **Row-Level Security (RLS) & Role Checks:** Enabled on all 10 tables via helper functions `is_monitoring_officer()` and `user_can_access_company(uuid)`. `alpha.analyst@arkcapital.example` is strictly read-only on assigned company data (receives 91 Alpha Commodities transactions and 17 Alpha alerts, 0 Horizon Trading rows), receives HTTP `403` on batch uploads, threshold edits, alert observations, and alert status updates, and cannot access unmapped/noise emails or portfolio-wide AI queries.
 - **Explicit Least-Privilege Grants (`0003_grants.sql`):** Anonymous role (`anon`) has zero DML access to `public` tables.
 - **Input & Output Safety:** Zod validation on all write/query routes, PostgREST filter sanitization on keyword search, strict allowlist HTML sanitization for raw email display, `server-only` secret access, and `.env.local` excluded from Git.
 

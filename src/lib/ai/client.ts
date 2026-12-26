@@ -17,11 +17,25 @@ interface ProviderAttempt {
   model: string;
   useJsonMode?: boolean;
   extraBody?: Record<string, unknown>;
+  timeoutMs?: number;
 }
 
 const RETRYABLE_STATUSES = new Set([
   400, 401, 403, 404, 410, 422, 429, 500, 502, 503, 504,
 ]);
+
+const DEFAULT_ATTEMPT_TIMEOUT_MS = 12_000;
+const TOTAL_BUDGET_MS = 45_000;
+
+function formatSafeClientError(status: number): string {
+  if (status === 429) {
+    return "The analysis service is temporarily rate-limited. Please wait a few seconds and try again.";
+  }
+  if (status === 504) {
+    return "The analysis service timed out before completing the request. Please try again.";
+  }
+  return "The analysis service is temporarily unavailable. Please try again shortly.";
+}
 
 export function isAiConfigured(): boolean {
   return Boolean(
@@ -37,43 +51,59 @@ function buildAttemptChain(): ProviderAttempt[] {
 
   const cerebrasKey = process.env.CEREBRAS_API_KEY?.trim();
   if (cerebrasKey) {
-    const configured = process.env.CEREBRAS_MODEL?.trim() || "qwen-3.8-27b";
+    const configured = process.env.CEREBRAS_MODEL?.trim();
     const cerebrasModels = Array.from(
-      new Set([configured, "qwen-3.8-27b", "gpt-oss-120b"])
+      new Set([
+        ...(configured ? [configured] : []),
+        "qwen-3.8-27b",
+        "gpt-oss-120b",
+        "inkling-2-small",
+      ])
     );
     for (const model of cerebrasModels) {
+      const extraBody: Record<string, unknown> | undefined =
+        model === "qwen-3.8-27b"
+          ? { disable_reasoning: true }
+          : model === "gpt-oss-120b"
+            ? { reasoning_effort: "low" }
+            : undefined;
       attempts.push({
         provider: "cerebras",
         endpoint: "https://api.cerebras.ai/v1/chat/completions",
         apiKey: cerebrasKey,
         model,
         useJsonMode: true,
-        ...(model === "gpt-oss-120b"
-          ? { extraBody: { reasoning_effort: "low" } }
-          : {}),
+        ...(extraBody ? { extraBody } : {}),
+        timeoutMs: DEFAULT_ATTEMPT_TIMEOUT_MS,
       });
     }
   }
 
   const nvidiaKey = process.env.NVIDIA_API_KEY?.trim();
   if (nvidiaKey) {
-    const configured =
-      process.env.NVIDIA_MODEL?.trim() || "nvidia/nemotron-3.5-super-vl-120b-a12b";
+    const configured = process.env.NVIDIA_MODEL?.trim();
     const nvidiaModels = Array.from(
       new Set([
-        configured,
-        "nvidia/nemotron-3.5-super-vl-120b-a12b",
-        "deepseek-ai/deepseek-v4.1-flash",
-        "meta/llama-3.3-70b-instruct",
+        ...(configured ? [configured] : []),
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
       ])
     );
     for (const model of nvidiaModels) {
+      const extraBody: Record<string, unknown> | undefined =
+        model === "nvidia/nemotron-3.5-lightning-30b-a3b"
+          ? { max_tokens: 1600, chat_template_kwargs: { enable_thinking: false } }
+          : undefined;
       attempts.push({
         provider: "nvidia",
         endpoint: "https://integrate.api.nvidia.com/v1/chat/completions",
         apiKey: nvidiaKey,
         model,
         useJsonMode: true,
+        ...(extraBody ? { extraBody } : {}),
+        timeoutMs:
+          model === "nvidia/nemotron-3.5-lightning-30b-a3b"
+            ? 14_000
+            : DEFAULT_ATTEMPT_TIMEOUT_MS,
       });
     }
   }
@@ -97,6 +127,7 @@ function buildAttemptChain(): ProviderAttempt[] {
         apiKey: geminiKey,
         model,
         useJsonMode: true,
+        timeoutMs: DEFAULT_ATTEMPT_TIMEOUT_MS,
       });
     }
   }
@@ -109,6 +140,7 @@ function buildAttemptChain(): ProviderAttempt[] {
       apiKey: groqKey,
       model: process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile",
       useJsonMode: true,
+      timeoutMs: DEFAULT_ATTEMPT_TIMEOUT_MS,
     });
   }
 
@@ -174,19 +206,30 @@ export async function callStructuredLlm<T>(
   const attempts = buildAttemptChain();
   if (attempts.length === 0) {
     throw new AiServiceError(
-      "No AI provider key is configured on the server. Add CEREBRAS_API_KEY, NVIDIA_API_KEY, GEMINI_API_KEY, or GROQ_API_KEY to enable intelligence generation.",
+      "AI intelligence is not configured on this server. Add an AI provider key to enable briefs and Q&A.",
       503
     );
   }
 
   const fetchFn = options.fetchImpl ?? fetch;
-  const timeoutMs = options.timeoutMs ?? 25_000;
+  const startedAt = Date.now();
+  const attemptDiagnostics: string[] = [];
   let lastStatus = 503;
-  let lastReason = "AI provider unavailable.";
 
   for (const attempt of attempts) {
+    const remainingBudgetMs = TOTAL_BUDGET_MS - (Date.now() - startedAt);
+    if (remainingBudgetMs <= 1_000) {
+      attemptDiagnostics.push(
+        `budget exhausted before ${attempt.provider}/${attempt.model}`
+      );
+      lastStatus = 504;
+      break;
+    }
+
+    const perAttemptMs = options.timeoutMs ?? attempt.timeoutMs ?? DEFAULT_ATTEMPT_TIMEOUT_MS;
+    const effectiveTimeoutMs = Math.min(perAttemptMs, remainingBudgetMs);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
     try {
       let includeJsonMode = Boolean(attempt.useJsonMode);
@@ -220,15 +263,18 @@ export async function callStructuredLlm<T>(
               ? 503
               : 502;
         const bodyText = await response.text().catch(() => "");
-        lastReason = `${attempt.provider}/${attempt.model} returned HTTP ${response.status}${bodyText ? ` (${bodyText.slice(0, 140)})` : ""}`;
+        attemptDiagnostics.push(
+          `${attempt.provider}/${attempt.model} HTTP ${response.status}${bodyText ? ` (${bodyText.slice(0, 140)})` : ""}`
+        );
 
         if (RETRYABLE_STATUSES.has(response.status)) {
           continue;
         }
-        throw new AiServiceError(
-          `AI provider rejected the request (${lastReason}).`,
-          lastStatus
+        console.error(
+          "[ai-client] Structured LLM request failed:",
+          attemptDiagnostics.join(" | ")
         );
+        throw new AiServiceError(formatSafeClientError(lastStatus), lastStatus);
       }
 
       const jsonBody = (await response.json()) as {
@@ -238,7 +284,9 @@ export async function callStructuredLlm<T>(
 
       if (!rawContent || typeof rawContent !== "string") {
         lastStatus = 502;
-        lastReason = `${attempt.provider}/${attempt.model} returned an empty response.`;
+        attemptDiagnostics.push(
+          `${attempt.provider}/${attempt.model} returned an empty response`
+        );
         continue;
       }
 
@@ -247,7 +295,9 @@ export async function callStructuredLlm<T>(
         parsedJson = JSON.parse(extractJsonPayload(rawContent));
       } catch {
         lastStatus = 502;
-        lastReason = `${attempt.provider}/${attempt.model} returned invalid JSON.`;
+        attemptDiagnostics.push(
+          `${attempt.provider}/${attempt.model} returned invalid JSON`
+        );
         continue;
       }
 
@@ -258,7 +308,9 @@ export async function callStructuredLlm<T>(
           ? `${firstIssue.path.join(".") || "root"}: ${firstIssue.message}`
           : "schema mismatch";
         lastStatus = 502;
-        lastReason = `${attempt.provider}/${attempt.model} output did not match the required schema (${issueDetail}).`;
+        attemptDiagnostics.push(
+          `${attempt.provider}/${attempt.model} schema mismatch (${issueDetail})`
+        );
         continue;
       }
 
@@ -272,20 +324,24 @@ export async function callStructuredLlm<T>(
       }
       if (error instanceof Error && error.name === "AbortError") {
         lastStatus = 504;
-        lastReason = `${attempt.provider}/${attempt.model} timed out after ${Math.round(timeoutMs / 1000)}s.`;
+        attemptDiagnostics.push(
+          `${attempt.provider}/${attempt.model} timed out after ${Math.round(effectiveTimeoutMs / 1000)}s`
+        );
         continue;
       }
       lastStatus = 503;
-      lastReason =
-        error instanceof Error ? error.message : "Network error contacting AI provider.";
+      attemptDiagnostics.push(
+        `${attempt.provider}/${attempt.model} ${error instanceof Error ? error.message : "network error"}`
+      );
       continue;
     } finally {
       clearTimeout(timer);
     }
   }
 
-  throw new AiServiceError(
-    `AI intelligence request could not be completed right now (${lastReason}). Please retry shortly.`,
-    lastStatus
+  console.error(
+    "[ai-client] Structured LLM request failed:",
+    attemptDiagnostics.join(" | ")
   );
+  throw new AiServiceError(formatSafeClientError(lastStatus), lastStatus);
 }

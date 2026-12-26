@@ -12,7 +12,7 @@ import {
   RISK_RULE_LABELS,
 } from "@/lib/format/display";
 import { formatNgn } from "@/lib/ingestion/money";
-import type { AlertObservationRow } from "@/lib/types/database";
+import type { AlertObservationRow, UserRole } from "@/lib/types/database";
 
 const TRIGGER_DETAIL_LABELS: Record<string, string> = {
   date: "Date",
@@ -89,11 +89,14 @@ export function RiskAlertsWorkspace({
   initialAlerts,
   initialCompany = "all",
   initialSelectedId = null,
+  userRole = "company_analyst",
 }: {
   initialAlerts: AlertWithDetails[];
   initialCompany?: string;
   initialSelectedId?: string | null;
+  userRole?: UserRole;
 }) {
+  const isOfficer = userRole === "monitoring_officer";
   const [alerts, setAlerts] = useState<AlertWithDetails[]>(initialAlerts);
   const [statusFilter, setStatusFilter] = useState<"all" | "open" | "resolved">("all");
   const [companyFilter, setCompanyFilter] = useState(initialCompany);
@@ -399,7 +402,9 @@ export function RiskAlertsWorkspace({
         <div className="lg:col-span-7 bg-white border border-border-subtle rounded-xl p-6">
           {!activeAlert ? (
             <p className="py-12 text-center text-sm text-ink-muted">
-              Select an alert to inspect evidence and log notes.
+              {isOfficer
+                ? "Select an alert to inspect evidence and log notes."
+                : "Select an alert to inspect trigger evidence."}
             </p>
           ) : (
             <div key={activeAlert.id} className="space-y-6 motion-page">
@@ -456,15 +461,33 @@ export function RiskAlertsWorkspace({
                 </dl>
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {activeAlert.relatedTransactionRefs.map((ref) => (
-                    <Link
-                      key={ref}
-                      href={`/transactions?company=${activeAlert.companySlug}`}
-                      className="font-mono text-[11px] px-2 py-0.5 rounded bg-brand-accent-soft text-brand-accent hover:bg-brand-primary-soft transition-colors"
-                    >
-                      {ref}
-                    </Link>
-                  ))}
+                  {activeAlert.relatedTransactionRefs.map((ref) => {
+                    const isFailedAttemptRef =
+                      activeAlert.ruleType === "failed_debit_attempt" ||
+                      ref.toUpperCase().includes("FAIL");
+                    if (isFailedAttemptRef && activeAlert.relatedRawEmailId) {
+                      return (
+                        <button
+                          key={ref}
+                          type="button"
+                          onClick={() => setSelectedEmailId(activeAlert.relatedRawEmailId)}
+                          title="View email notification"
+                          className="font-mono text-[11px] px-2 py-0.5 rounded bg-brand-accent-soft text-brand-accent hover:bg-brand-primary-soft transition-colors cursor-pointer"
+                        >
+                          {ref}
+                        </button>
+                      );
+                    }
+                    return (
+                      <Link
+                        key={ref}
+                        href={`/transactions?company=${activeAlert.companySlug}`}
+                        className="font-mono text-[11px] px-2 py-0.5 rounded bg-brand-accent-soft text-brand-accent hover:bg-brand-primary-soft transition-colors"
+                      >
+                        {ref}
+                      </Link>
+                    );
+                  })}
 
                   {activeAlert.relatedRawEmailId && (
                     <button
@@ -532,69 +555,77 @@ export function RiskAlertsWorkspace({
                 </div>
               )}
 
-              {/* Observation & Resolution Form */}
-              <form
-                onSubmit={handleAddObservation}
-                className="pt-5 border-t border-border-subtle space-y-3.5"
-              >
-                <div>
-                  <label className="block text-xs font-medium text-ink-secondary mb-1.5">
-                    Observation or resolution note
-                  </label>
-                  <textarea
-                    rows={3}
-                    required
-                    value={observation}
-                    onChange={(e) => setObservation(e.target.value)}
-                    placeholder="Record verification findings or counterparty confirmation..."
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-border-strong/80 bg-white text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
-                  />
-                </div>
+              {/* Observation & Resolution Form (Officers Only) */}
+              {isOfficer ? (
+                <form
+                  onSubmit={handleAddObservation}
+                  className="pt-5 border-t border-border-subtle space-y-3.5"
+                >
+                  <div>
+                    <label className="block text-xs font-medium text-ink-secondary mb-1.5">
+                      Observation or resolution note
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={observation}
+                      onChange={(e) => setObservation(e.target.value)}
+                      placeholder="Record verification findings or counterparty confirmation..."
+                      className="w-full px-3.5 py-2 text-sm rounded-lg border border-border-strong/80 bg-white text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-ink-secondary mb-1.5">
-                    Action taken (optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={actionTaken}
-                    onChange={(e) => setActionTaken(e.target.value)}
-                    placeholder="Example: Confirmed authorization with finance lead"
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-border-strong/80 bg-white text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
-                  />
-                </div>
+                  <div>
+                    <label className="block text-xs font-medium text-ink-secondary mb-1.5">
+                      Action taken (optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={actionTaken}
+                      onChange={(e) => setActionTaken(e.target.value)}
+                      placeholder="Example: Confirmed authorization with finance lead"
+                      className="w-full px-3.5 py-2 text-sm rounded-lg border border-border-strong/80 bg-white text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
+                    />
+                  </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  <button
-                    type="submit"
-                    disabled={submittingObs}
-                    className="btn-press inline-flex items-center px-3.5 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle disabled:opacity-60 cursor-pointer"
-                  >
-                    {submittingObs ? "Saving..." : "Log observation"}
-                  </button>
-
-                  {activeAlert.status === "open" ? (
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
                     <button
-                      type="button"
-                      disabled={updatingStatus}
-                      onClick={() => void handleStatusToggle("resolved")}
-                      className="btn-press inline-flex items-center px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 cursor-pointer"
+                      type="submit"
+                      disabled={submittingObs}
+                      className="btn-press inline-flex items-center px-3.5 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle disabled:opacity-60 cursor-pointer"
                     >
-                      {updatingStatus ? "Updating..." : "Mark resolved"}
+                      {submittingObs ? "Saving..." : "Log observation"}
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={updatingStatus}
-                      onClick={() => void handleStatusToggle("open")}
-                      className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-status-warning-bg text-status-warning hover:opacity-90 disabled:opacity-60 cursor-pointer"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.65} />
-                      <span>{updatingStatus ? "Updating..." : "Reopen alert"}</span>
-                    </button>
-                  )}
+
+                    {activeAlert.status === "open" ? (
+                      <button
+                        type="button"
+                        disabled={updatingStatus}
+                        onClick={() => void handleStatusToggle("resolved")}
+                        className="btn-press inline-flex items-center px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 cursor-pointer"
+                      >
+                        {updatingStatus ? "Updating..." : "Mark resolved"}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={updatingStatus}
+                        onClick={() => void handleStatusToggle("open")}
+                        className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-status-warning-bg text-status-warning hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.65} />
+                        <span>{updatingStatus ? "Updating..." : "Reopen alert"}</span>
+                      </button>
+                    )}
+                  </div>
+                </form>
+              ) : (
+                <div className="pt-5 border-t border-border-subtle">
+                  <p className="text-xs text-ink-muted">
+                    Read-only for company analyst access. Only monitoring officers can log observations or update alert status.
+                  </p>
                 </div>
-              </form>
+              )}
             </div>
           )}
         </div>
