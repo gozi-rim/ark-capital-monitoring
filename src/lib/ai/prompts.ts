@@ -18,7 +18,7 @@ Strict grounding rules:
     "narrative": "string",
     "keyDrivers": [
       {
-        "title": "string",
+        "title": "string (3 to 6 items total)",
         "detail": "string (include exact WAT dates and NGN amounts)",
         "citedRefs": ["TXN..."]
       }
@@ -26,7 +26,7 @@ Strict grounding rules:
   },
   "unusualActivitiesAndRisks": [
     {
-      "title": "string",
+      "title": "string (up to 8 items total)",
       "commercialImpact": "string (explain why this matters commercially for a credit monitoring officer)",
       "severity": "high | medium | low",
       "citedRefs": ["TXN..."]
@@ -35,7 +35,7 @@ Strict grounding rules:
   "actionableRecommendations": [
     {
       "priority": "immediate | short_term | monitoring",
-      "action": "string",
+      "action": "string (3 to 6 items total)",
       "rationale": "string",
       "citedRefs": ["TXN..."]
     }

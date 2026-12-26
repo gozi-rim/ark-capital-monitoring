@@ -302,7 +302,7 @@ describe("AI Grounding Context, Citation Verifier, and Client Fallbacks", () => 
     expect(result.data.liquidityAssessment.statusLabel).toBe("Watch");
   });
 
-  it("prioritizes Cerebras, fails over to NVIDIA on HTTP 429, and retries without response_format on HTTP 400", async () => {
+  it("prioritizes Cerebras, fails over on HTTP 429/410 to NVIDIA, and retries without response_format on HTTP 400", async () => {
     process.env.CEREBRAS_API_KEY = "test-cerebras-placeholder";
     process.env.NVIDIA_API_KEY = "test-nvidia-placeholder";
     delete process.env.CEREBRAS_MODEL;
@@ -347,7 +347,17 @@ describe("AI Grounding Context, Citation Verifier, and Client Fallbacks", () => 
 
       if (
         entry.url.includes("integrate.api.nvidia.com") &&
-        entry.model === "openai/gpt-oss-120b" &&
+        entry.model === "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      ) {
+        return new Response(JSON.stringify({ error: "model gone" }), {
+          status: 410,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      if (
+        entry.url.includes("integrate.api.nvidia.com") &&
+        entry.model === "deepseek-ai/deepseek-v4.1-flash" &&
         entry.hasResponseFormat
       ) {
         return new Response(
@@ -376,17 +386,20 @@ describe("AI Grounding Context, Citation Verifier, and Client Fallbacks", () => 
       "https://api.cerebras.ai/v1/chat/completions",
       "https://integrate.api.nvidia.com/v1/chat/completions",
       "https://integrate.api.nvidia.com/v1/chat/completions",
+      "https://integrate.api.nvidia.com/v1/chat/completions",
     ]);
-    expect(recorded[0].model).toBe("gpt-oss-120b");
-    expect(recorded[2]).toMatchObject({
-      model: "openai/gpt-oss-120b",
+    expect(recorded[0].model).toBe("qwen-3.8-27b");
+    expect(recorded[1].model).toBe("gpt-oss-120b");
+    expect(recorded[2].model).toBe("nvidia/nemotron-3.5-super-vl-120b-a12b");
+    expect(recorded[3]).toMatchObject({
+      model: "deepseek-ai/deepseek-v4.1-flash",
       hasResponseFormat: true,
     });
-    expect(recorded[3]).toMatchObject({
-      model: "openai/gpt-oss-120b",
+    expect(recorded[4]).toMatchObject({
+      model: "deepseek-ai/deepseek-v4.1-flash",
       hasResponseFormat: false,
     });
-    expect(result.modelName).toBe("openai/gpt-oss-120b");
+    expect(result.modelName).toBe("deepseek-ai/deepseek-v4.1-flash");
     expect(result.data.supportingEvidence[0].ref).toBe("TXN026");
   });
 

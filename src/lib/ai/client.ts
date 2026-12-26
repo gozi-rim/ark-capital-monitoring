@@ -20,7 +20,7 @@ interface ProviderAttempt {
 }
 
 const RETRYABLE_STATUSES = new Set([
-  400, 401, 403, 404, 422, 429, 500, 502, 503, 504,
+  400, 401, 403, 404, 410, 422, 429, 500, 502, 503, 504,
 ]);
 
 export function isAiConfigured(): boolean {
@@ -37,9 +37,9 @@ function buildAttemptChain(): ProviderAttempt[] {
 
   const cerebrasKey = process.env.CEREBRAS_API_KEY?.trim();
   if (cerebrasKey) {
-    const configured = process.env.CEREBRAS_MODEL?.trim() || "gpt-oss-120b";
+    const configured = process.env.CEREBRAS_MODEL?.trim() || "qwen-3.8-27b";
     const cerebrasModels = Array.from(
-      new Set([configured, "gpt-oss-120b", "qwen-3.8-27b"])
+      new Set([configured, "qwen-3.8-27b", "gpt-oss-120b"])
     );
     for (const model of cerebrasModels) {
       attempts.push({
@@ -57,11 +57,11 @@ function buildAttemptChain(): ProviderAttempt[] {
 
   const nvidiaKey = process.env.NVIDIA_API_KEY?.trim();
   if (nvidiaKey) {
-    const configured = process.env.NVIDIA_MODEL?.trim() || "openai/gpt-oss-120b";
+    const configured =
+      process.env.NVIDIA_MODEL?.trim() || "nvidia/nemotron-3.5-super-vl-120b-a12b";
     const nvidiaModels = Array.from(
       new Set([
         configured,
-        "openai/gpt-oss-120b",
         "nvidia/nemotron-3.5-super-vl-120b-a12b",
         "deepseek-ai/deepseek-v4.1-flash",
         "meta/llama-3.3-70b-instruct",
@@ -253,8 +253,12 @@ export async function callStructuredLlm<T>(
 
       const validated = options.schema.safeParse(parsedJson);
       if (!validated.success) {
+        const firstIssue = validated.error.issues[0];
+        const issueDetail = firstIssue
+          ? `${firstIssue.path.join(".") || "root"}: ${firstIssue.message}`
+          : "schema mismatch";
         lastStatus = 502;
-        lastReason = `${attempt.provider}/${attempt.model} output did not match the required schema.`;
+        lastReason = `${attempt.provider}/${attempt.model} output did not match the required schema (${issueDetail}).`;
         continue;
       }
 

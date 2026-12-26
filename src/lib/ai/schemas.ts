@@ -29,10 +29,10 @@ export const financialBriefResponseSchema = z.object({
   }),
   cashFlowTrendInterpretation: z.object({
     narrative: z.string().min(10),
-    keyDrivers: z.array(citedItemSchema).min(1).max(6),
+    keyDrivers: z.array(citedItemSchema).min(1).max(10),
   }),
-  unusualActivitiesAndRisks: z.array(unusualActivitySchema).max(8),
-  actionableRecommendations: z.array(recommendationSchema).min(1).max(6),
+  unusualActivitiesAndRisks: z.array(unusualActivitySchema).max(12),
+  actionableRecommendations: z.array(recommendationSchema).min(1).max(10),
   dataLimitationsNote: z.string().min(5),
 });
 
