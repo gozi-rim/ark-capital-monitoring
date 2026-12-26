@@ -2,7 +2,7 @@
 
 MVP web application built for **Ark Capital's Stage Two Technical Engineering Assessment**. The platform ingests raw bank transaction notification emails (`.csv` and `.mbox`), validates and structures them deterministically, reconciles estimated and bank-reported balances, triggers configurable early warning risk alerts, and generates grounded AI financial briefings backed by verifiable transaction citations.
 
-- **Live Application:** Pending Vercel deployment
+- **Live Application:** https://ark-capital-monitoring.vercel.app
 - **GitHub Repository:** https://github.com/gozi-rim/ark-capital-monitoring
 - **Technical Documentation:** [TECHNICAL_DOCS.md](./TECHNICAL_DOCS.md)
 
