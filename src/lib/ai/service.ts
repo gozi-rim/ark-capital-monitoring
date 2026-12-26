@@ -32,11 +32,11 @@ async function loadScopedFailedAttempts(
   let query = supabase
     .from("raw_emails")
     .select(
-      "id, company_id, extracted_reference, sent_at, disposition_reason, parsed_preview, companies(name, slug)"
+      "id, company_id, message_id, extracted_reference, sent_at, created_at, disposition_reason, parsed_preview, companies(name, slug)"
     )
     .eq("disposition", "unsuccessful_attempt")
     .not("company_id", "is", null)
-    .order("sent_at", { ascending: false });
+    .order("created_at", { ascending: true });
 
   if (companyId) {
     query = query.eq("company_id", companyId);
@@ -44,28 +44,48 @@ async function loadScopedFailedAttempts(
 
   const { data } = await query;
 
-  return (data ?? []).map((row) => {
-    const company = Array.isArray(row.companies) ? row.companies[0] : row.companies;
-    const preview = (row.parsed_preview ?? {}) as Record<string, unknown>;
-    return {
-      rawEmailId: row.id as string,
-      companyName: (company?.name as string) ?? "Unknown",
-      companySlug: (company?.slug as string) ?? "",
-      reference: (row.extracted_reference as string | null) ?? null,
-      amountKobo:
-        typeof preview.amountKobo === "number" ? preview.amountKobo : null,
-      sentAtIso: (row.sent_at as string | null) ?? null,
-      transactionTimestampIso:
-        typeof preview.transactionTimestampIso === "string"
-          ? preview.transactionTimestampIso
-          : null,
-      description:
-        typeof preview.description === "string" ? preview.description : null,
-      statusRaw:
-        typeof preview.statusRaw === "string" ? preview.statusRaw : null,
-      reason: row.disposition_reason as string,
-    };
+  const seenKeys = new Set<string>();
+  const dedupedRows = (data ?? []).filter((row) => {
+    const refOrId =
+      (row.extracted_reference as string | null) ||
+      (row.message_id as string | null) ||
+      (row.id as string);
+    const key = `${row.company_id as string}:${refOrId}`;
+    if (seenKeys.has(key)) {
+      return false;
+    }
+    seenKeys.add(key);
+    return true;
   });
+
+  return dedupedRows
+    .map((row) => {
+      const company = Array.isArray(row.companies) ? row.companies[0] : row.companies;
+      const preview = (row.parsed_preview ?? {}) as Record<string, unknown>;
+      return {
+        rawEmailId: row.id as string,
+        companyName: (company?.name as string) ?? "Unknown",
+        companySlug: (company?.slug as string) ?? "",
+        reference: (row.extracted_reference as string | null) ?? null,
+        amountKobo:
+          typeof preview.amountKobo === "number" ? preview.amountKobo : null,
+        sentAtIso: (row.sent_at as string | null) ?? null,
+        transactionTimestampIso:
+          typeof preview.transactionTimestampIso === "string"
+            ? preview.transactionTimestampIso
+            : null,
+        description:
+          typeof preview.description === "string" ? preview.description : null,
+        statusRaw:
+          typeof preview.statusRaw === "string" ? preview.statusRaw : null,
+        reason: row.disposition_reason as string,
+      };
+    })
+    .sort((a, b) => {
+      const timeA = a.sentAtIso ? Date.parse(a.sentAtIso) : 0;
+      const timeB = b.sentAtIso ? Date.parse(b.sentAtIso) : 0;
+      return timeB - timeA;
+    });
 }
 
 async function resolveAiContext(params: {

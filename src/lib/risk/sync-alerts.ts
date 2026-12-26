@@ -104,10 +104,11 @@ export async function evaluateAndSyncRiskAlerts(
   const { data: failedEmailRows, error: failedError } = await supabase
     .from("raw_emails")
     .select(
-      "id, company_id, bank_name, account_suffix, extracted_reference, sent_at, parsed_preview"
+      "id, company_id, message_id, bank_name, account_suffix, extracted_reference, sent_at, created_at, parsed_preview"
     )
     .eq("disposition", "unsuccessful_attempt")
-    .in("company_id", companyIds);
+    .in("company_id", companyIds)
+    .order("created_at", { ascending: true });
 
   if (failedError) {
     throw new Error(
@@ -115,8 +116,23 @@ export async function evaluateAndSyncRiskAlerts(
     );
   }
 
+  const seenFailedKeys = new Set<string>();
   const failedAttempts: FailedAttemptInput[] = (failedEmailRows ?? [])
-    .filter((row) => Boolean(row.company_id))
+    .filter((row) => {
+      if (!row.company_id) {
+        return false;
+      }
+      const refOrId =
+        (row.extracted_reference as string | null) ||
+        (row.message_id as string | null) ||
+        (row.id as string);
+      const key = `${row.company_id as string}:${refOrId}`;
+      if (seenFailedKeys.has(key)) {
+        return false;
+      }
+      seenFailedKeys.add(key);
+      return true;
+    })
     .map((row) => {
       const preview = (row.parsed_preview ?? {}) as Record<string, unknown>;
       return {

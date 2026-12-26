@@ -356,23 +356,42 @@ export async function loadCompanyDetailData(slug: string) {
   const { data: failedRows } = await supabase
     .from("raw_emails")
     .select(
-      "id, extracted_reference, sent_at, subject, disposition_reason, parsed_preview"
+      "id, message_id, extracted_reference, sent_at, created_at, subject, disposition_reason, parsed_preview"
     )
     .eq("company_id", config.companyId)
     .eq("disposition", "unsuccessful_attempt")
-    .order("sent_at", { ascending: false });
+    .order("created_at", { ascending: true });
+
+  const seenFailedKeys = new Set<string>();
+  const dedupedFailedRows = (failedRows ?? []).filter((row) => {
+    const key =
+      (row.extracted_reference as string | null) ||
+      (row.message_id as string | null) ||
+      (row.id as string);
+    if (seenFailedKeys.has(key)) {
+      return false;
+    }
+    seenFailedKeys.add(key);
+    return true;
+  });
 
   return {
     snapshot,
     alerts,
-    failedAttempts: (failedRows ?? []).map((row) => ({
-      rawEmailId: row.id as string,
-      reference: (row.extracted_reference as string | null) ?? null,
-      sentAt: (row.sent_at as string | null) ?? null,
-      subject: row.subject as string,
-      reason: row.disposition_reason as string,
-      parsedPreview: (row.parsed_preview ?? {}) as Record<string, unknown>,
-    })),
+    failedAttempts: dedupedFailedRows
+      .map((row) => ({
+        rawEmailId: row.id as string,
+        reference: (row.extracted_reference as string | null) ?? null,
+        sentAt: (row.sent_at as string | null) ?? null,
+        subject: row.subject as string,
+        reason: row.disposition_reason as string,
+        parsedPreview: (row.parsed_preview ?? {}) as Record<string, unknown>,
+      }))
+      .sort((a, b) => {
+        const timeA = a.sentAt ? Date.parse(a.sentAt) : 0;
+        const timeB = b.sentAt ? Date.parse(b.sentAt) : 0;
+        return timeB - timeA;
+      }),
   };
 }
 
