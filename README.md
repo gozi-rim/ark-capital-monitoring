@@ -101,18 +101,18 @@ Upload [`tests/fixtures/synthetic_incremental_batch.csv`](./tests/fixtures/synth
 
 ## Design System
 
-- **Active Theme (Brand Option A):** Deep Institutional Navy (`#0F2942`) on a clean white workspace (`#FFFFFF`) with cool slate sidebar (`#F8FAFC`), `Plus Jakarta Sans`, `JetBrains Mono`, `tabular-nums`, borderless semantic status tags, and Lucide React icons (`1.65` stroke).
-- **Backup Theme (Brand Option 2):** Deep Pine (`#0D3B2E`) & Warm Stone (`#F8F7F4`) preserved in `src/app/globals.css` under `[data-theme="pine-backup"]`.
+- **Active Theme:** Deep Institutional Navy (`#0F2942`) with navy-tinted ink (`#0B1527`) on a clean white workspace (`#FFFFFF`) and cool slate sidebar (`#F8FAFC`), `Plus Jakarta Sans`, `JetBrains Mono`, `tabular-nums`, borderless semantic status tags, and Lucide React icons (`1.65` stroke).
+- **Alternate Theme:** Deep Pine (`#0D3B2E`) and Warm Stone (`#F8F7F4`) preserved in `src/app/globals.css` under `[data-theme="pine-backup"]`.
 
 ## Actual Development Hours
 
-Total active AI-assisted engineering time: **1.5 hours** across five structured phases:
+Total active AI-assisted engineering time: **3.0 hours** (1.50 hours core MVP build plus 1.50 hours post-MVP design, AI failover, and landing page refinement).
 
-| Phase | Scope | Time Spent |
+| Workstream | Scope | Time Spent |
 | :--- | :--- | ---: |
-| Phase 1 | Complete 200-email audit, architecture design, brand options, free LLM evaluation | 0.25 hrs |
-| Phase 2 | Next.js scaffold, PostgreSQL schema/RLS/seed, CSV & MBOX parsers, sanitizer, Vitest suite | 0.30 hrs |
-| Phase 3 | Live Supabase setup, grants, demo users, analytics/risk engines, dashboards, alert workflow | 0.40 hrs |
-| Phase 4 | Grounded AI context builder, prompts, citation verifier, Gemini client, `/intelligence` UI, live checks | 0.30 hrs |
-| Phase 5 | Synthetic incremental fixture, E2E verification, browser QA, docs, Vercel deployment | 0.25 hrs |
-| **Total** | | **1.50 hrs** |
+| Dataset Audit & Architecture | 200-email export analysis, schema and RLS design, deterministic reconciliation plan | 0.25 hrs |
+| Ingestion, Database & Tests | Next.js scaffold, Supabase migrations/RLS, CSV and MBOX parsers, HTML sanitizer, Vitest parity suite | 0.30 hrs |
+| Finance, Risk & Core UI | Integer-kobo ledger math, 8 risk rules, dashboards, company profiles, transaction register, alert workflow | 0.40 hrs |
+| Grounded AI & Initial Deploy | Context builder, Zod schemas, citation verifier, `/intelligence` workspace, initial QA and Vercel deployment | 0.55 hrs |
+| UI Redesign, AI Failover & Polish | Institutional navy design system, Cerebras and NVIDIA NIM failover, public landing page, brand assets, motion/shadow and documentation cleanup | 1.50 hrs |
+| **Total** | | **3.00 hrs** |
