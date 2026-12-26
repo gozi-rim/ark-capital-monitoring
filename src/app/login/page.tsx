@@ -58,7 +58,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-surface-sidebar px-4 py-12">
-      <div className="w-full max-w-[400px]">
+      <div className="w-full max-w-[400px] motion-hero">
         <div className="bg-white border border-border-subtle rounded-2xl p-8 shadow-[0_1px_3px_rgba(11,21,39,0.04)]">
           <Link href="/" className="inline-flex items-center">
             <ArkLogo size="md" />
@@ -127,7 +127,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 px-4 text-sm font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer"
+              className="btn-press w-full py-2.5 px-4 text-sm font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 cursor-pointer"
             >
               {loading ? "Signing in..." : "Sign in"}
             </button>

@@ -402,7 +402,7 @@ export function RiskAlertsWorkspace({
               Select an alert to inspect evidence and log notes.
             </p>
           ) : (
-            <div className="space-y-6">
+            <div key={activeAlert.id} className="space-y-6 motion-page">
               <div className="pb-5 border-b border-border-subtle">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <AlertStatusBadge status={activeAlert.status} />
@@ -568,7 +568,7 @@ export function RiskAlertsWorkspace({
                   <button
                     type="submit"
                     disabled={submittingObs}
-                    className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle disabled:opacity-60 transition-colors cursor-pointer"
+                    className="btn-press inline-flex items-center px-3.5 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle disabled:opacity-60 cursor-pointer"
                   >
                     {submittingObs ? "Saving..." : "Log observation"}
                   </button>
@@ -578,7 +578,7 @@ export function RiskAlertsWorkspace({
                       type="button"
                       disabled={updatingStatus}
                       onClick={() => void handleStatusToggle("resolved")}
-                      className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer"
+                      className="btn-press inline-flex items-center px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 cursor-pointer"
                     >
                       {updatingStatus ? "Updating..." : "Mark resolved"}
                     </button>
@@ -587,7 +587,7 @@ export function RiskAlertsWorkspace({
                       type="button"
                       disabled={updatingStatus}
                       onClick={() => void handleStatusToggle("open")}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-status-warning-bg text-status-warning hover:opacity-90 disabled:opacity-60 transition-colors cursor-pointer"
+                      className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-status-warning-bg text-status-warning hover:opacity-90 disabled:opacity-60 cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.65} />
                       <span>{updatingStatus ? "Updating..." : "Reopen alert"}</span>

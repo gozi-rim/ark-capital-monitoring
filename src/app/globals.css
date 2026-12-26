@@ -106,6 +106,15 @@
   --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--surface-canvas);
   color: var(--ink-primary);
@@ -113,4 +122,150 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+@keyframes ark-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ark-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ark-drawer-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ark-drawer-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ark-dropdown {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.motion-hero {
+  animation: ark-fade-up 520ms var(--ease-out-expo) both;
+}
+
+.motion-delay-1 {
+  animation-delay: 70ms;
+}
+
+.motion-delay-2 {
+  animation-delay: 140ms;
+}
+
+.motion-delay-3 {
+  animation-delay: 210ms;
+}
+
+.motion-page {
+  animation: ark-fade-in 200ms var(--ease-standard) both;
+}
+
+.motion-backdrop {
+  animation: ark-fade-in 180ms var(--ease-standard) both;
+}
+
+.motion-drawer-right {
+  animation: ark-drawer-right 260ms var(--ease-out-expo) both;
+}
+
+.motion-drawer-left {
+  animation: ark-drawer-left 240ms var(--ease-out-expo) both;
+}
+
+.motion-dropdown {
+  animation: ark-dropdown 180ms var(--ease-out-expo) both;
+}
+
+.btn-press {
+  transition:
+    background-color 160ms var(--ease-standard),
+    border-color 160ms var(--ease-standard),
+    color 160ms var(--ease-standard),
+    box-shadow 180ms var(--ease-standard),
+    transform 120ms var(--ease-standard);
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.reveal-section {
+  transition:
+    opacity 520ms var(--ease-out-expo),
+    transform 520ms var(--ease-out-expo);
+}
+
+.reveal-section[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.reveal-section[data-reveal="visible"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .motion-hero,
+  .motion-drawer-right,
+  .motion-drawer-left,
+  .motion-dropdown {
+    animation: ark-fade-in 150ms ease both;
+    animation-delay: 0ms;
+  }
+
+  .reveal-section[data-reveal="hidden"] {
+    transform: none;
+  }
+
+  .btn-press:active:not(:disabled) {
+    transform: none;
+  }
+
+  .motion-hover-nudge,
+  .motion-photo-zoom {
+    transition: none !important;
+    transform: none !important;
+  }
 }

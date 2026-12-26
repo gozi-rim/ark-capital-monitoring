@@ -91,14 +91,14 @@ export function PortfolioDashboard({
         <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
           <Link
             href="/ingestion"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle transition-colors whitespace-nowrap"
+            className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle whitespace-nowrap"
           >
             <Upload className="h-3.5 w-3.5" strokeWidth={1.65} />
             <span>Upload export</span>
           </Link>
           <Link
             href="/alerts"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors whitespace-nowrap"
+            className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover whitespace-nowrap"
           >
             <span>Review alerts</span>
             {alertCounts.totalOpen > 0 && (
@@ -202,7 +202,7 @@ export function PortfolioDashboard({
               <Link
                 key={company.companyId}
                 href={`/companies/${company.slug}`}
-                className="group block rounded-xl bg-surface-subtle/75 hover:bg-surface-subtle border border-border-subtle/70 hover:border-border-strong p-5 transition-colors"
+                className="group block rounded-xl bg-surface-subtle/75 hover:bg-surface-subtle border border-border-subtle/70 hover:border-border-strong hover:shadow-[0_6px_18px_-12px_rgba(15,41,66,0.16)] p-5 transition-[background-color,border-color,box-shadow] duration-200"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -275,7 +275,10 @@ export function PortfolioDashboard({
                   </span>
                   <span className="inline-flex items-center gap-1 font-medium text-brand-accent">
                     <span>View profile</span>
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.65} />
+                    <ArrowRight
+                      className="h-3.5 w-3.5 motion-hover-nudge transition-transform duration-150 group-hover:translate-x-0.5"
+                      strokeWidth={1.65}
+                    />
                   </span>
                 </div>
               </Link>

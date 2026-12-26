@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowLeftRight,
   Bell,
@@ -56,6 +56,19 @@ export function AppShell({
   const [companiesExpanded, setCompaniesExpanded] = useState(
     () => pathname === "/companies" || pathname.startsWith("/companies/")
   );
+
+  useEffect(() => {
+    if (!mobileMenuOpen) {
+      return;
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const companies = navData?.companies ?? [];
   const openAlertsCount = navData?.openAlertsCount ?? 0;
@@ -112,7 +125,7 @@ export function AppShell({
                   {companies.length}
                 </span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                  className={`h-3.5 w-3.5 transition-transform duration-200 ease-out ${
                     companiesExpanded ? "rotate-180" : ""
                   }`}
                   strokeWidth={1.65}
@@ -121,7 +134,7 @@ export function AppShell({
             </div>
 
             {companiesExpanded && (
-              <div className="mt-0.5 space-y-0.5 pl-9 pr-2 pb-1">
+              <div className="mt-0.5 space-y-0.5 pl-9 pr-2 pb-1 motion-dropdown">
                 {companies.map((company) => {
                   const companyHref = `/companies/${company.slug}`;
                   const activeCompany = pathname === companyHref;
@@ -194,22 +207,15 @@ export function AppShell({
         </nav>
 
         <div className="px-3 py-3 border-t border-border-subtle shrink-0">
-          {userEmail ? (
+          {userEmail && (
             <button
               type="button"
               onClick={handleSignOut}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg transition-colors cursor-pointer"
+              className="btn-press w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg cursor-pointer"
             >
               <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.65} />
               <span>Sign out</span>
             </button>
-          ) : (
-            <Link
-              href="/login"
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg transition-colors"
-            >
-              <span>Sign in</span>
-            </Link>
           )}
           <p className="px-3 pt-1.5 text-[11px] text-ink-muted">NGN · WAT (UTC+1)</p>
         </div>
@@ -218,11 +224,11 @@ export function AppShell({
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 md:hidden bg-[#0b1527]/30 backdrop-blur-[1px] flex"
+          className="fixed inset-0 z-50 md:hidden bg-[#0b1527]/30 backdrop-blur-[1px] flex motion-backdrop"
           onClick={() => setMobileMenuOpen(false)}
         >
           <aside
-            className="w-[264px] max-w-[85vw] bg-surface-sidebar h-full flex flex-col border-r border-border-subtle shadow-2xl"
+            className="w-[264px] max-w-[85vw] bg-surface-sidebar h-full flex flex-col border-r border-border-subtle shadow-2xl motion-drawer-left"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="h-16 px-5 flex items-center justify-between border-b border-border-subtle shrink-0">
@@ -237,7 +243,7 @@ export function AppShell({
                 type="button"
                 aria-label="Close navigation menu"
                 onClick={() => setMobileMenuOpen(false)}
-                className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-subtle cursor-pointer"
+                className="btn-press h-8 w-8 inline-flex items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-subtle cursor-pointer"
               >
                 <X className="h-4 w-4" strokeWidth={1.65} />
               </button>
@@ -248,23 +254,15 @@ export function AppShell({
             </nav>
 
             <div className="px-3 py-3 border-t border-border-subtle shrink-0">
-              {userEmail ? (
+              {userEmail && (
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg transition-colors cursor-pointer"
+                  className="btn-press w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg cursor-pointer"
                 >
                   <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.65} />
                   <span>Sign out</span>
                 </button>
-              ) : (
-                <Link
-                  href="/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg transition-colors"
-                >
-                  <span>Sign in</span>
-                </Link>
               )}
               <p className="px-3 pt-1.5 text-[11px] text-ink-muted">NGN · WAT (UTC+1)</p>
             </div>
@@ -280,7 +278,7 @@ export function AppShell({
               type="button"
               aria-label="Open navigation menu"
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden h-8 w-8 inline-flex items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-subtle cursor-pointer"
+              className="btn-press md:hidden h-8 w-8 inline-flex items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-subtle cursor-pointer"
             >
               <Menu className="h-4 w-4" strokeWidth={1.65} />
             </button>
@@ -322,7 +320,7 @@ export function AppShell({
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 text-ink-primary hover:bg-surface-subtle transition-colors whitespace-nowrap"
+                className="btn-press inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 text-ink-primary hover:bg-surface-subtle whitespace-nowrap"
               >
                 Sign in
               </Link>
@@ -331,7 +329,9 @@ export function AppShell({
         </header>
 
         <main className="flex-1 bg-surface-canvas px-5 sm:px-8 lg:px-10 py-7 max-w-[1280px] w-full mx-auto">
-          {children}
+          <div key={pathname} className="motion-page">
+            {children}
+          </div>
         </main>
       </div>
     </div>

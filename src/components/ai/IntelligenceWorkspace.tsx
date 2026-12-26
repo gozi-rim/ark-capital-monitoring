@@ -411,7 +411,7 @@ export function IntelligenceWorkspace({
       )}
 
       {activeTab === "brief" ? (
-        <div className="space-y-5">
+        <div key="brief" className="space-y-5 motion-page">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink-primary">
@@ -428,7 +428,7 @@ export function IntelligenceWorkspace({
                 <button
                   type="button"
                   onClick={handleExportMarkdown}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle transition-colors cursor-pointer whitespace-nowrap"
+                  className="btn-press inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle cursor-pointer whitespace-nowrap"
                 >
                   <Download className="h-3.5 w-3.5" strokeWidth={1.65} />
                   <span>Export .md</span>
@@ -438,7 +438,7 @@ export function IntelligenceWorkspace({
                 type="button"
                 disabled={generatingBrief || loadingBrief}
                 onClick={() => void handleGenerateBrief(Boolean(briefData))}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${generatingBrief ? "animate-spin" : ""}`}
@@ -635,7 +635,7 @@ export function IntelligenceWorkspace({
           )}
         </div>
       ) : (
-        <div className="space-y-6">
+        <div key="qa" className="space-y-6 motion-page">
           {/* Q&A Composer */}
           <section className="bg-white border border-border-subtle rounded-xl p-6 space-y-4">
             <form onSubmit={handleQaSubmit} className="flex flex-col sm:flex-row gap-2.5">
@@ -652,7 +652,7 @@ export function IntelligenceWorkspace({
               <button
                 type="submit"
                 disabled={askingQa || question.trim().length < 3}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer shrink-0"
+                className="btn-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 cursor-pointer shrink-0"
               >
                 <Send className="h-3.5 w-3.5" strokeWidth={1.65} />
                 <span>{askingQa ? "Checking..." : "Ask"}</span>

@@ -8,6 +8,7 @@ import {
   Upload,
 } from "lucide-react";
 import { ArkLogo } from "@/components/brand/ArkLogo";
+import { ScrollReveal } from "@/components/shared/ScrollReveal";
 
 const CAPABILITIES = [
   {
@@ -110,33 +111,16 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            {isAuthenticated ? (
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors whitespace-nowrap"
-              >
-                <span>Open dashboard</span>
-                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.65} />
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="hidden sm:inline-flex items-center px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary transition-colors whitespace-nowrap"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href="/login"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors whitespace-nowrap"
-                >
-                  <span>Open workspace</span>
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.65} />
-                </Link>
-              </>
-            )}
-          </div>
+          <Link
+            href={primaryHref}
+            className="group btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover whitespace-nowrap shrink-0"
+          >
+            <span>{isAuthenticated ? "Open dashboard" : "Sign in"}</span>
+            <ArrowRight
+              className="h-3.5 w-3.5 motion-hover-nudge transition-transform duration-150 group-hover:translate-x-0.5"
+              strokeWidth={1.65}
+            />
+          </Link>
         </div>
       </header>
 
@@ -144,7 +128,7 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
         {/* Asymmetric Editorial Hero */}
         <section className="max-w-[1200px] mx-auto px-5 sm:px-8 pt-14 sm:pt-20 pb-14 sm:pb-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
-            <div className="lg:col-span-7">
+            <div className="lg:col-span-7 motion-hero">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                 Portfolio Credit Monitoring · NGN
               </p>
@@ -153,7 +137,7 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
               </h1>
             </div>
 
-            <div className="lg:col-span-5 lg:pb-1">
+            <div className="lg:col-span-5 lg:pb-1 motion-hero motion-delay-1">
               <p className="text-[15px] leading-relaxed text-ink-secondary max-w-[46ch]">
                 Ingest CSV and MBOX bank alert exports, reconcile balances to the kobo,
                 detect liquidity and transfer breaches early, and review ledger-backed
@@ -162,14 +146,17 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Link
                   href={primaryHref}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-[13.5px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors whitespace-nowrap"
+                  className="group btn-press inline-flex items-center gap-2 px-4 py-2.5 text-[13.5px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover whitespace-nowrap"
                 >
                   <span>{isAuthenticated ? "Open dashboard" : "Sign in to workspace"}</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.65} />
+                  <ArrowRight
+                    className="h-4 w-4 motion-hover-nudge transition-transform duration-150 group-hover:translate-x-0.5"
+                    strokeWidth={1.65}
+                  />
                 </Link>
                 <a
                   href="#workflow"
-                  className="inline-flex items-center px-4 py-2.5 text-[13.5px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle transition-colors whitespace-nowrap"
+                  className="btn-press inline-flex items-center px-4 py-2.5 text-[13.5px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle whitespace-nowrap"
                 >
                   See how it works
                 </a>
@@ -179,37 +166,37 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
 
           {/* Editorial Photography Spread */}
           <div className="mt-12 sm:mt-16 grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-8 rounded-2xl overflow-hidden border border-border-subtle bg-surface-subtle relative aspect-[16/10] lg:aspect-auto lg:h-[460px]">
+            <div className="group lg:col-span-8 rounded-2xl overflow-hidden border border-border-subtle bg-surface-subtle relative aspect-[16/10] lg:aspect-auto lg:h-[460px] motion-hero motion-delay-2">
               <Image
                 src="/images/hero-finance-desk.jpg"
                 alt="Institutional treasury review room overlooking a financial district skyline"
                 fill
                 priority
                 sizes="(min-width: 1024px) 66vw, 100vw"
-                className="object-cover"
+                className="object-cover motion-photo-zoom transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
               />
             </div>
 
-            <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-4">
-              <div className="rounded-2xl overflow-hidden border border-border-subtle bg-surface-subtle relative aspect-[4/3] lg:aspect-auto lg:h-[222px]">
+            <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-4 motion-hero motion-delay-3">
+              <div className="group rounded-2xl overflow-hidden border border-border-subtle bg-surface-subtle relative aspect-[4/3] lg:aspect-auto lg:h-[222px]">
                 <Image
                   src="/images/financial-architecture.jpg"
                   alt="Geometric glass facade of a contemporary banking tower in morning light"
                   fill
                   priority
                   sizes="(min-width: 1024px) 33vw, 50vw"
-                  className="object-cover"
+                  className="object-cover motion-photo-zoom transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
                 />
               </div>
 
-              <div className="rounded-2xl overflow-hidden border border-border-subtle bg-surface-subtle relative aspect-[4/3] lg:aspect-auto lg:h-[222px]">
+              <div className="group rounded-2xl overflow-hidden border border-border-subtle bg-surface-subtle relative aspect-[4/3] lg:aspect-auto lg:h-[222px]">
                 <Image
                   src="/images/treasury-review.jpg"
                   alt="Credit monitoring desk with navy portfolio binder, lined paper, and fountain pen"
                   fill
                   priority
                   sizes="(min-width: 1024px) 33vw, 50vw"
-                  className="object-cover"
+                  className="object-cover motion-photo-zoom transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
                 />
               </div>
             </div>
@@ -259,40 +246,42 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
           id="platform"
           className="max-w-[1200px] mx-auto px-5 sm:px-8 py-16 sm:py-24 scroll-mt-16"
         >
-          <div className="max-w-2xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-              Platform
-            </p>
-            <h2 className="mt-2.5 text-[28px] sm:text-[34px] font-semibold tracking-[-0.03em] leading-[1.12] text-ink-primary">
-              Deterministic accounting before AI commentary.
-            </h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-ink-secondary">
-              Parsing, deduplication, running balances, and risk thresholds execute in
-              deterministic code. Language models summarize verified ledger records only.
-            </p>
-          </div>
+          <ScrollReveal>
+            <div className="max-w-2xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                Platform
+              </p>
+              <h2 className="mt-2.5 text-[28px] sm:text-[34px] font-semibold tracking-[-0.03em] leading-[1.12] text-ink-primary">
+                Deterministic accounting before AI commentary.
+              </h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-ink-secondary">
+                Parsing, deduplication, running balances, and risk thresholds execute in
+                deterministic code. Language models summarize verified ledger records only.
+              </p>
+            </div>
 
-          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 border-t border-l border-border-subtle rounded-xl overflow-hidden bg-white">
-            {CAPABILITIES.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="border-r border-b border-border-subtle p-7 sm:p-8"
-                >
-                  <span className="h-9 w-9 rounded-lg bg-surface-subtle inline-flex items-center justify-center text-brand-primary">
-                    <Icon className="h-4 w-4" strokeWidth={1.65} />
-                  </span>
-                  <h3 className="mt-5 text-[16px] font-semibold tracking-[-0.015em] text-ink-primary">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                    {item.description}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 border-t border-l border-border-subtle rounded-xl overflow-hidden bg-white">
+              {CAPABILITIES.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="border-r border-b border-border-subtle p-7 sm:p-8"
+                  >
+                    <span className="h-9 w-9 rounded-lg bg-surface-subtle inline-flex items-center justify-center text-brand-primary">
+                      <Icon className="h-4 w-4" strokeWidth={1.65} />
+                    </span>
+                    <h3 className="mt-5 text-[16px] font-semibold tracking-[-0.015em] text-ink-primary">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+                      {item.description}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </ScrollReveal>
         </section>
 
         {/* 4-Step Workflow */}
@@ -300,7 +289,7 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
           id="workflow"
           className="bg-surface-sidebar/70 border-y border-border-subtle py-16 sm:py-24 scroll-mt-16"
         >
-          <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
+          <ScrollReveal className="max-w-[1200px] mx-auto px-5 sm:px-8">
             <div className="max-w-xl">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                 Workflow
@@ -328,7 +317,7 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
                 </div>
               ))}
             </div>
-          </div>
+          </ScrollReveal>
         </section>
 
         {/* Governance & Controls */}
@@ -336,7 +325,7 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
           id="governance"
           className="bg-brand-primary text-white py-16 sm:py-24 scroll-mt-16"
         >
-          <div className="max-w-[1200px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          <ScrollReveal className="max-w-[1200px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
             <div className="lg:col-span-5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60">
                 Governance & Controls
@@ -350,10 +339,13 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
               </p>
               <Link
                 href={primaryHref}
-                className="mt-7 inline-flex items-center gap-2 px-4 py-2.5 text-[13.5px] font-medium rounded-lg bg-white text-brand-primary hover:bg-white/90 transition-colors"
+                className="group btn-press mt-7 inline-flex items-center gap-2 px-4 py-2.5 text-[13.5px] font-medium rounded-lg bg-white text-brand-primary hover:bg-white/90"
               >
                 <span>{isAuthenticated ? "Open dashboard" : "Sign in to workspace"}</span>
-                <ArrowRight className="h-4 w-4" strokeWidth={1.65} />
+                <ArrowRight
+                  className="h-4 w-4 motion-hover-nudge transition-transform duration-150 group-hover:translate-x-0.5"
+                  strokeWidth={1.65}
+                />
               </Link>
             </div>
 
@@ -367,7 +359,7 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
                 </div>
               ))}
             </div>
-          </div>
+          </ScrollReveal>
         </section>
       </main>
 

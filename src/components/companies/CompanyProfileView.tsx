@@ -134,9 +134,12 @@ export function CompanyProfileView({
       <div>
         <Link
           href="/companies"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-accent hover:underline"
+          className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-accent hover:underline"
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.65} />
+          <ArrowLeft
+            className="h-3.5 w-3.5 motion-hover-nudge transition-transform duration-150 group-hover:-translate-x-0.5"
+            strokeWidth={1.65}
+          />
           <span>Companies</span>
         </Link>
 
@@ -502,7 +505,7 @@ export function CompanyProfileView({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center px-4 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer"
+              className="btn-press inline-flex items-center px-4 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 cursor-pointer"
             >
               {saving ? "Saving..." : "Save & re-evaluate"}
             </button>

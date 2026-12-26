@@ -56,7 +56,7 @@ export default async function CompaniesPage() {
               <Link
                 key={company.companyId}
                 href={`/companies/${company.slug}`}
-                className="group block bg-white border border-border-subtle rounded-xl p-6 hover:border-border-strong transition-colors"
+                className="group block bg-white border border-border-subtle rounded-xl p-6 hover:border-border-strong hover:shadow-[0_6px_18px_-12px_rgba(15,41,66,0.18)] transition-[border-color,box-shadow] duration-200"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -136,7 +136,10 @@ export default async function CompaniesPage() {
 
                 <div className="mt-5 pt-4 border-t border-border-subtle flex items-center justify-between text-[13px] font-medium text-brand-accent">
                   <span>Open profile</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.65} />
+                  <ArrowRight
+                    className="h-4 w-4 motion-hover-nudge transition-transform duration-150 group-hover:translate-x-0.5"
+                    strokeWidth={1.65}
+                  />
                 </div>
               </Link>
             );

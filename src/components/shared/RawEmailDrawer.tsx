@@ -75,17 +75,30 @@ export function RawEmailDrawer({
     };
   }, [emailId]);
 
+  useEffect(() => {
+    if (!emailId) {
+      return;
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [emailId, onClose]);
+
   if (!emailId) {
     return null;
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#0b1527]/25 backdrop-blur-[1px] flex justify-end"
+      className="fixed inset-0 z-50 bg-[#0b1527]/25 backdrop-blur-[1px] flex justify-end motion-backdrop"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-white h-full overflow-y-auto border-l border-border-subtle shadow-2xl p-6 sm:p-7"
+        className="w-full max-w-2xl bg-white h-full overflow-y-auto border-l border-border-subtle shadow-2xl p-6 sm:p-7 motion-drawer-right"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-border-subtle">
