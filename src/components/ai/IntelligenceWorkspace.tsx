@@ -406,8 +406,8 @@ export function IntelligenceWorkspace({
         <div className="p-4 rounded-xl bg-status-warning-bg text-sm text-status-warning flex items-start gap-2.5">
           <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
           <p>
-            Add GEMINI_API_KEY (or GROQ_API_KEY) on the server to enable brief generation
-            and Q&A.
+            Add CEREBRAS_API_KEY, NVIDIA_API_KEY, GEMINI_API_KEY, or GROQ_API_KEY on the
+            server to enable brief generation and Q&A.
           </p>
         </div>
       )}

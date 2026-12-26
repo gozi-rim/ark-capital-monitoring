@@ -11,22 +11,74 @@ export class AiServiceError extends Error {
 }
 
 interface ProviderAttempt {
-  provider: "gemini" | "groq";
+  provider: "cerebras" | "nvidia" | "gemini" | "groq";
   endpoint: string;
   apiKey: string;
   model: string;
+  useJsonMode?: boolean;
+  extraBody?: Record<string, unknown>;
 }
+
+const RETRYABLE_STATUSES = new Set([
+  400, 401, 403, 404, 422, 429, 500, 502, 503, 504,
+]);
 
 export function isAiConfigured(): boolean {
   return Boolean(
-    process.env.GEMINI_API_KEY?.trim() || process.env.GROQ_API_KEY?.trim()
+    process.env.CEREBRAS_API_KEY?.trim() ||
+      process.env.NVIDIA_API_KEY?.trim() ||
+      process.env.GEMINI_API_KEY?.trim() ||
+      process.env.GROQ_API_KEY?.trim()
   );
 }
 
 function buildAttemptChain(): ProviderAttempt[] {
   const attempts: ProviderAttempt[] = [];
-  const geminiKey = process.env.GEMINI_API_KEY?.trim();
 
+  const cerebrasKey = process.env.CEREBRAS_API_KEY?.trim();
+  if (cerebrasKey) {
+    const configured = process.env.CEREBRAS_MODEL?.trim() || "gpt-oss-120b";
+    const cerebrasModels = Array.from(
+      new Set([configured, "gpt-oss-120b", "qwen-3.8-27b"])
+    );
+    for (const model of cerebrasModels) {
+      attempts.push({
+        provider: "cerebras",
+        endpoint: "https://api.cerebras.ai/v1/chat/completions",
+        apiKey: cerebrasKey,
+        model,
+        useJsonMode: true,
+        ...(model === "gpt-oss-120b"
+          ? { extraBody: { reasoning_effort: "low" } }
+          : {}),
+      });
+    }
+  }
+
+  const nvidiaKey = process.env.NVIDIA_API_KEY?.trim();
+  if (nvidiaKey) {
+    const configured = process.env.NVIDIA_MODEL?.trim() || "openai/gpt-oss-120b";
+    const nvidiaModels = Array.from(
+      new Set([
+        configured,
+        "openai/gpt-oss-120b",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "deepseek-ai/deepseek-v4.1-flash",
+        "meta/llama-3.3-70b-instruct",
+      ])
+    );
+    for (const model of nvidiaModels) {
+      attempts.push({
+        provider: "nvidia",
+        endpoint: "https://integrate.api.nvidia.com/v1/chat/completions",
+        apiKey: nvidiaKey,
+        model,
+        useJsonMode: true,
+      });
+    }
+  }
+
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
   if (geminiKey) {
     const configured = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
     const geminiModels = Array.from(
@@ -44,6 +96,7 @@ function buildAttemptChain(): ProviderAttempt[] {
           "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
         apiKey: geminiKey,
         model,
+        useJsonMode: true,
       });
     }
   }
@@ -55,16 +108,24 @@ function buildAttemptChain(): ProviderAttempt[] {
       endpoint: "https://api.groq.com/openai/v1/chat/completions",
       apiKey: groqKey,
       model: process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile",
+      useJsonMode: true,
     });
   }
 
   return attempts;
 }
 
-function stripJsonCodeFences(raw: string): string {
+function extractJsonPayload(raw: string): string {
   const trimmed = raw.trim();
   const fencedMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-  return fencedMatch ? fencedMatch[1].trim() : trimmed;
+  const candidate = fencedMatch ? fencedMatch[1].trim() : trimmed;
+
+  const firstBrace = candidate.indexOf("{");
+  const lastBrace = candidate.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    return candidate.slice(firstBrace, lastBrace + 1);
+  }
+  return candidate;
 }
 
 export interface CallStructuredLlmOptions<T> {
@@ -75,13 +136,45 @@ export interface CallStructuredLlmOptions<T> {
   fetchImpl?: typeof fetch;
 }
 
+async function sendCompletionRequest(params: {
+  fetchFn: typeof fetch;
+  attempt: ProviderAttempt;
+  systemPrompt: string;
+  userMessage: string;
+  includeJsonMode: boolean;
+  signal: AbortSignal;
+}): Promise<Response> {
+  const body: Record<string, unknown> = {
+    model: params.attempt.model,
+    messages: [
+      { role: "system", content: params.systemPrompt },
+      { role: "user", content: params.userMessage },
+    ],
+    ...(params.attempt.extraBody ?? {}),
+  };
+
+  if (params.includeJsonMode) {
+    body.response_format = { type: "json_object" };
+  }
+
+  return params.fetchFn(params.attempt.endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${params.attempt.apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+    signal: params.signal,
+  });
+}
+
 export async function callStructuredLlm<T>(
   options: CallStructuredLlmOptions<T>
 ): Promise<{ data: T; modelName: string }> {
   const attempts = buildAttemptChain();
   if (attempts.length === 0) {
     throw new AiServiceError(
-      "No AI provider key is configured on the server. Add GEMINI_API_KEY (free Google AI Studio key) or GROQ_API_KEY to enable intelligence generation.",
+      "No AI provider key is configured on the server. Add CEREBRAS_API_KEY, NVIDIA_API_KEY, GEMINI_API_KEY, or GROQ_API_KEY to enable intelligence generation.",
       503
     );
   }
@@ -96,22 +189,28 @@ export async function callStructuredLlm<T>(
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      const response = await fetchFn(attempt.endpoint, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${attempt.apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: attempt.model,
-          messages: [
-            { role: "system", content: options.systemPrompt },
-            { role: "user", content: options.userMessage },
-          ],
-          response_format: { type: "json_object" },
-        }),
+      let includeJsonMode = Boolean(attempt.useJsonMode);
+      let response = await sendCompletionRequest({
+        fetchFn,
+        attempt,
+        systemPrompt: options.systemPrompt,
+        userMessage: options.userMessage,
+        includeJsonMode,
         signal: controller.signal,
       });
+
+      // Retry once without response_format if the model rejects json_object mode.
+      if (includeJsonMode && (response.status === 400 || response.status === 422)) {
+        includeJsonMode = false;
+        response = await sendCompletionRequest({
+          fetchFn,
+          attempt,
+          systemPrompt: options.systemPrompt,
+          userMessage: options.userMessage,
+          includeJsonMode: false,
+          signal: controller.signal,
+        });
+      }
 
       if (!response.ok) {
         lastStatus =
@@ -123,8 +222,7 @@ export async function callStructuredLlm<T>(
         const bodyText = await response.text().catch(() => "");
         lastReason = `${attempt.provider}/${attempt.model} returned HTTP ${response.status}${bodyText ? ` (${bodyText.slice(0, 140)})` : ""}`;
 
-        // Retry next fallback model on transient overload, rate limits, or missing model.
-        if ([404, 429, 500, 502, 503, 504].includes(response.status)) {
+        if (RETRYABLE_STATUSES.has(response.status)) {
           continue;
         }
         throw new AiServiceError(
@@ -146,7 +244,7 @@ export async function callStructuredLlm<T>(
 
       let parsedJson: unknown;
       try {
-        parsedJson = JSON.parse(stripJsonCodeFences(rawContent));
+        parsedJson = JSON.parse(extractJsonPayload(rawContent));
       } catch {
         lastStatus = 502;
         lastReason = `${attempt.provider}/${attempt.model} returned invalid JSON.`;

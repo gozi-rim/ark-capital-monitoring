@@ -5,6 +5,8 @@ import { answerTransactionQuestion } from "@/lib/ai/service";
 import { getAuthenticatedContext } from "@/lib/finance/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
+export const maxDuration = 60;
+
 const querySchema = z.object({
   scope: z.enum(["portfolio", "company"]),
   companySlug: z

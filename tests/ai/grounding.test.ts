@@ -98,18 +98,25 @@ function buildTestData() {
 describe("AI Grounding Context, Citation Verifier, and Client Fallbacks", () => {
   const originalGeminiKey = process.env.GEMINI_API_KEY;
   const originalGroqKey = process.env.GROQ_API_KEY;
+  const originalCerebrasKey = process.env.CEREBRAS_API_KEY;
+  const originalNvidiaKey = process.env.NVIDIA_API_KEY;
+  const originalCerebrasModel = process.env.CEREBRAS_MODEL;
+  const originalNvidiaModel = process.env.NVIDIA_MODEL;
 
   afterEach(() => {
-    if (originalGeminiKey === undefined) {
-      delete process.env.GEMINI_API_KEY;
-    } else {
-      process.env.GEMINI_API_KEY = originalGeminiKey;
-    }
-    if (originalGroqKey === undefined) {
-      delete process.env.GROQ_API_KEY;
-    } else {
-      process.env.GROQ_API_KEY = originalGroqKey;
-    }
+    const restore = (key: string, val: string | undefined) => {
+      if (val === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = val;
+      }
+    };
+    restore("GEMINI_API_KEY", originalGeminiKey);
+    restore("GROQ_API_KEY", originalGroqKey);
+    restore("CEREBRAS_API_KEY", originalCerebrasKey);
+    restore("NVIDIA_API_KEY", originalNvidiaKey);
+    restore("CEREBRAS_MODEL", originalCerebrasModel);
+    restore("NVIDIA_MODEL", originalNvidiaModel);
     vi.restoreAllMocks();
   });
 
@@ -230,6 +237,8 @@ describe("AI Grounding Context, Citation Verifier, and Client Fallbacks", () => 
   });
 
   it("falls back automatically to the next Gemini model on HTTP 503 overload", async () => {
+    delete process.env.CEREBRAS_API_KEY;
+    delete process.env.NVIDIA_API_KEY;
     process.env.GEMINI_API_KEY = "test-placeholder-key";
     delete process.env.GROQ_API_KEY;
 
@@ -293,7 +302,97 @@ describe("AI Grounding Context, Citation Verifier, and Client Fallbacks", () => 
     expect(result.data.liquidityAssessment.statusLabel).toBe("Watch");
   });
 
+  it("prioritizes Cerebras, fails over to NVIDIA on HTTP 429, and retries without response_format on HTTP 400", async () => {
+    process.env.CEREBRAS_API_KEY = "test-cerebras-placeholder";
+    process.env.NVIDIA_API_KEY = "test-nvidia-placeholder";
+    delete process.env.CEREBRAS_MODEL;
+    delete process.env.NVIDIA_MODEL;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GROQ_API_KEY;
+
+    const validQa = {
+      answer: "Alpha Commodities reached its lowest balance at TXN026.",
+      supportingEvidence: [
+        {
+          ref: "TXN026",
+          dateWat: "2026-12-26 15:05",
+          amountNgn: "₦1,450,000.00",
+          company: "Alpha Commodities",
+          relevance: "Period low balance point",
+        },
+      ],
+      insufficientData: false,
+      caveats: null,
+    };
+
+    const recorded: Array<{ url: string; model: string; hasResponseFormat: boolean }> = [];
+    const mockFetch: typeof fetch = async (url, init) => {
+      const parsedBody = JSON.parse(String(init?.body)) as {
+        model: string;
+        response_format?: unknown;
+      };
+      const entry = {
+        url: String(url),
+        model: parsedBody.model,
+        hasResponseFormat: Boolean(parsedBody.response_format),
+      };
+      recorded.push(entry);
+
+      if (entry.url.includes("api.cerebras.ai")) {
+        return new Response(JSON.stringify({ error: "rate limited" }), {
+          status: 429,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      if (
+        entry.url.includes("integrate.api.nvidia.com") &&
+        entry.model === "openai/gpt-oss-120b" &&
+        entry.hasResponseFormat
+      ) {
+        return new Response(
+          JSON.stringify({ error: "response_format unsupported" }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: `Here is the answer:\n${JSON.stringify(validQa)}` } }],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    };
+
+    const result = await callStructuredLlm({
+      systemPrompt: "Return JSON.",
+      userMessage: "Lowest balance?",
+      schema: qaResponseSchema,
+      fetchImpl: mockFetch,
+    });
+
+    expect(recorded.map((c) => c.url)).toEqual([
+      "https://api.cerebras.ai/v1/chat/completions",
+      "https://api.cerebras.ai/v1/chat/completions",
+      "https://integrate.api.nvidia.com/v1/chat/completions",
+      "https://integrate.api.nvidia.com/v1/chat/completions",
+    ]);
+    expect(recorded[0].model).toBe("gpt-oss-120b");
+    expect(recorded[2]).toMatchObject({
+      model: "openai/gpt-oss-120b",
+      hasResponseFormat: true,
+    });
+    expect(recorded[3]).toMatchObject({
+      model: "openai/gpt-oss-120b",
+      hasResponseFormat: false,
+    });
+    expect(result.modelName).toBe("openai/gpt-oss-120b");
+    expect(result.data.supportingEvidence[0].ref).toBe("TXN026");
+  });
+
   it("throws a graceful AiServiceError when all provider models return invalid JSON", async () => {
+    delete process.env.CEREBRAS_API_KEY;
+    delete process.env.NVIDIA_API_KEY;
     process.env.GEMINI_API_KEY = "test-placeholder-key";
     delete process.env.GROQ_API_KEY;
 

@@ -8,6 +8,8 @@ import {
 import { getAuthenticatedContext } from "@/lib/finance/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
+export const maxDuration = 60;
+
 const postBodySchema = z.object({
   scope: z.enum(["portfolio", "company"]),
   companySlug: z

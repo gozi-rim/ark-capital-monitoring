@@ -77,8 +77,12 @@ Upload [`tests/fixtures/synthetic_incremental_batch.csv`](./tests/fixtures/synth
    NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
    SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
+   CEREBRAS_API_KEY=<cerebras-cloud-key>
+   NVIDIA_API_KEY=<nvidia-build-key>
+   # Optional fallbacks:
    GEMINI_API_KEY=<google-ai-studio-key>
    GEMINI_MODEL=gemini-3.5-flash-lite
+   GROQ_API_KEY=<groq-api-key>
    ```
 3. Apply the three SQL migrations in `supabase/migrations/` (`0001_initial_schema.sql`, `0002_seed_registry.sql`, `0003_grants.sql`).
 4. Seed demo users:
