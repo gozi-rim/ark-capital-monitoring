@@ -1,0 +1,40 @@
+Message-ID,From,To,Date,Subject,Content-Type,Body
+<fwd-new-txn092@synthetic.example>,Monitoring Officer <monitoring@bas-finance.example>,portfolio-alerts@bas-finance.example,"Fri, 01 Jan 2027 09:05:00 +0100",Fwd: Bank A Credit Alert - Acct *1234,text/plain,"Forwarded new alert.
+
+---------- Forwarded message ----------
+From: Bank A Alerts <alerts@bank-a.example>
+Date: Fri, 01 Jan 2027 09:02:00 +0100
+Subject: Bank A Credit Alert - Acct *1234
+
+Account: ******1234
+Transaction Type: CREDIT
+Amount: NGN 1,250,000.50
+Transaction Date: 01-Jan-2027 09:00 WAT
+Narration: Transfer from Delta Agro Buyers
+Reference: TXN092
+Available Balance: NGN 3,905,000.50"
+<hb092@synthetic.example>,Bank B Alerts <notifications@bank-b.example>,portfolio-alerts@bas-finance.example,"Fri, 01 Jan 2027 12:02:00 +0100",Transaction Alert | DR | **5678,text/html,"<html><body><div>A/c No: XXXX5678<br>Withdrawal posted: ₦380,000.00<br>Value Date: 01/01/2027 12:00 PM WAT<br>Description: Port Terminal Fees<br>Txn ID: HB092<br>Bal: ₦14,500,000.00</div></body></html>"
+<txn093@synthetic.example>,Bank A Alerts <alerts@bank-a.example>,portfolio-alerts@bas-finance.example,"Fri, 01 Jan 2027 11:02:00 +0100",Bank A Credit Alert - Acct *1234,text/plain,"Account: ******1234
+Transaction Type: CREDIT
+Amount: NGN 500,000.00
+Transaction Date: 01-Jan-2027 11:00 WAT
+Narration: Transfer from Retail Settlement
+Reference: TXN093"
+<dup-txn091@synthetic.example>,Bank A Alerts <alerts@bank-a.example>,portfolio-alerts@bas-finance.example,"Fri, 01 Jan 2027 11:05:00 +0100",Bank A Credit Alert - Acct *1234,text/plain,"Account: ******1234
+Transaction Type: CREDIT
+Amount: NGN 400,000.00
+Transaction Date: 31-Dec-2026 16:00 WAT
+Narration: Transfer from Trade customer
+Reference: TXN091"
+<failed-new@synthetic.example>,Bank A Alerts <alerts@bank-a.example>,portfolio-alerts@bas-finance.example,"Fri, 01 Jan 2027 12:00:00 +0100",Bank A Debit Attempt - unsuccessful - Acct *1234,text/plain,"Account: ******1234
+Transaction Type: DEBIT
+Amount: NGN 6,000,000.00
+Transaction Date: 01-Jan-2027 11:59 WAT
+Narration: Transfer to Supplier
+Reference: TXNFAIL2
+Status: FAILED - insufficient funds. No funds were debited."
+<unmapped-new@synthetic.example>,Bank B Alerts <notifications@bank-b.example>,portfolio-alerts@bas-finance.example,"Fri, 01 Jan 2027 12:10:00 +0100",Transaction Alert | DR | **8888,text/plain,"A/c No: XXXX8888
+Withdrawal posted: ₦200,000.00
+Value Date: 01/01/2027 12:05 PM WAT
+Description: Unknown account debit
+Txn ID: HBUNK2"
