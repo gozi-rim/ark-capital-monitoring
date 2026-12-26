@@ -2,13 +2,21 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, FileSearch, ShieldAlert } from "lucide-react";
+import { ArrowRight, Upload } from "lucide-react";
 import { CashFlowCharts } from "@/components/shared/CashFlowCharts";
+import { MoneyAmount } from "@/components/shared/MoneyAmount";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import { SeverityBadge, TxTypeBadge } from "@/components/shared/StatusBadge";
-import type { CompanyFinancialSnapshot, PortfolioFinancialSnapshot } from "@/lib/finance/analytics";
+import type {
+  CompanyFinancialSnapshot,
+  PortfolioFinancialSnapshot,
+} from "@/lib/finance/analytics";
 import type { AlertWithDetails } from "@/lib/finance/queries";
-import { formatWatDateTime, RISK_RULE_LABELS } from "@/lib/format/display";
+import {
+  formatWatDateTime,
+  formatWatShortDate,
+  RISK_RULE_LABELS,
+} from "@/lib/format/display";
 import { formatNgn } from "@/lib/ingestion/money";
 
 interface RecentTxItem {
@@ -23,6 +31,14 @@ interface RecentTxItem {
   counterparty: string;
   description: string;
   reference: string;
+}
+
+function companyInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
 }
 
 export function PortfolioDashboard({
@@ -53,351 +69,336 @@ export function PortfolioDashboard({
     estimatedBalanceKobo: day.totalEstimatedBalanceKobo,
   }));
 
+  const firstDate = snapshot.portfolioDailySeries[0]?.date;
+  const lastDate =
+    snapshot.portfolioDailySeries[snapshot.portfolioDailySeries.length - 1]?.date;
+  const periodLabel =
+    firstDate && lastDate
+      ? `${formatWatShortDate(firstDate)} to ${formatWatShortDate(lastDate)} ${lastDate.slice(0, 4)} · NGN`
+      : "NGN";
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div className="space-y-9">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-primary">
-            Portfolio Overview
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink-primary">
-            Financial Monitoring Dashboard
+          <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-ink-primary">
+            Overview
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Consolidated liquidity positions, cash flows, and active early warning alerts
-            across authorized portfolio companies.
-          </p>
+          <p className="mt-1 text-sm text-ink-muted tabular-nums">{periodLabel}</p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
           <Link
             href="/ingestion"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md border border-border-subtle bg-surface-card text-ink-primary hover:bg-surface-subtle transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle transition-colors whitespace-nowrap"
           >
-            <FileSearch className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span>Upload Export</span>
+            <Upload className="h-3.5 w-3.5" strokeWidth={1.65} />
+            <span>Upload export</span>
           </Link>
           <Link
             href="/alerts"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors whitespace-nowrap"
           >
-            <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span>Review Alerts</span>
+            <span>Review alerts</span>
+            {alertCounts.totalOpen > 0 && (
+              <span className="text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded bg-white/15 text-white">
+                {alertCounts.totalOpen}
+              </span>
+            )}
           </Link>
         </div>
       </div>
 
-      {/* KPI Strip */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 tabular-nums">
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-            Est. Portfolio Balance
-          </p>
-          <p className="mt-2 text-xl font-semibold text-ink-primary whitespace-nowrap">
-            {formatNgn(snapshot.totalEstimatedBalanceKobo)}
-          </p>
-          <p className="mt-1 text-xs text-ink-secondary">
-            Latest reported sum: {formatNgn(snapshot.totalLatestReportedBalanceKobo)}
-          </p>
+      {/* Open-Canvas Hero Metrics + Cash Flow Curve */}
+      <section className="space-y-6 pb-2 border-b border-border-subtle">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-5">
+          <div>
+            <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0f2942]" />
+              Estimated balance
+            </p>
+            <p className="mt-2 text-[25px] font-semibold tracking-[-0.025em] text-ink-primary">
+              <MoneyAmount kobo={snapshot.totalEstimatedBalanceKobo} />
+            </p>
+            <p className="mt-1 text-xs text-ink-muted tabular-nums">
+              Reported {formatNgn(snapshot.totalLatestReportedBalanceKobo)}
+            </p>
+          </div>
+
+          <div>
+            <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0f8a6b]" />
+              Total inflows
+            </p>
+            <p className="mt-2 text-[25px] font-semibold tracking-[-0.025em] text-ink-primary">
+              <MoneyAmount kobo={snapshot.totalInflowsKobo} />
+            </p>
+            <p className="mt-1 text-xs text-ink-muted tabular-nums">
+              {snapshot.totalCredits} credit transaction{snapshot.totalCredits === 1 ? "" : "s"}
+            </p>
+          </div>
+
+          <div>
+            <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1b4f8a]" />
+              Total outflows
+            </p>
+            <p className="mt-2 text-[25px] font-semibold tracking-[-0.025em] text-ink-primary">
+              <MoneyAmount kobo={snapshot.totalOutflowsKobo} />
+            </p>
+            <p className="mt-1 text-xs text-ink-muted tabular-nums">
+              {snapshot.totalDebits} debit transaction{snapshot.totalDebits === 1 ? "" : "s"}
+            </p>
+          </div>
+
+          <div>
+            <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  snapshot.netCashFlowKobo >= 0 ? "bg-status-healthy" : "bg-status-critical"
+                }`}
+              />
+              Net cash flow
+            </p>
+            <p
+              className={`mt-2 text-[25px] font-semibold tracking-[-0.025em] ${
+                snapshot.netCashFlowKobo >= 0 ? "text-status-healthy" : "text-status-critical"
+              }`}
+            >
+              <MoneyAmount kobo={snapshot.netCashFlowKobo} showSign />
+            </p>
+            <p className="mt-1 text-xs text-ink-muted tabular-nums">
+              {alertCounts.totalOpen} open alerts · {alertCounts.highOpen} high
+            </p>
+          </div>
         </div>
 
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-            Total Inflows
-          </p>
-          <p className="mt-2 text-xl font-semibold text-status-healthy whitespace-nowrap">
-            {formatNgn(snapshot.totalInflowsKobo)}
-          </p>
-          <p className="mt-1 text-xs text-ink-secondary">
-            {snapshot.totalCredits} credit transaction{snapshot.totalCredits === 1 ? "" : "s"}
-          </p>
-        </div>
-
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-            Total Outflows
-          </p>
-          <p className="mt-2 text-xl font-semibold text-ink-primary whitespace-nowrap">
-            {formatNgn(snapshot.totalOutflowsKobo)}
-          </p>
-          <p className="mt-1 text-xs text-ink-secondary">
-            {snapshot.totalDebits} debit transaction{snapshot.totalDebits === 1 ? "" : "s"}
-          </p>
-        </div>
-
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-            Net Cash Flow
-          </p>
-          <p
-            className={`mt-2 text-xl font-semibold whitespace-nowrap ${
-              snapshot.netCashFlowKobo >= 0 ? "text-status-healthy" : "text-status-critical"
-            }`}
-          >
-            {formatNgn(snapshot.netCashFlowKobo, { showSign: true })}
-          </p>
-          <p className="mt-1 text-xs text-ink-secondary">
-            {snapshot.totalTransactions} posted unique txns
-          </p>
-        </div>
-
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-5 sm:col-span-2 lg:col-span-2">
-          <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-            Open Risk Alerts
-          </p>
-          <p className="mt-2 text-xl font-semibold text-ink-primary whitespace-nowrap">
-            {alertCounts.totalOpen}
-          </p>
-          <p className="mt-1 text-xs text-status-critical">
-            {alertCounts.highOpen} high severity ({alertCounts.resolved} resolved)
-          </p>
+        <div className="pb-4">
+          <CashFlowCharts data={chartData} title="" bare />
         </div>
       </section>
 
-      {/* Portfolio Company Positions */}
-      <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
-        <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-semibold text-ink-primary">
-              Company Balance Positions
-            </h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Estimated current balances are computed from opening balances plus sorted
-              posted transactions, displayed separately from latest reported bank balances.
-            </p>
-          </div>
+      {/* Portfolio Companies Strip */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+            Portfolio Companies
+          </h2>
           <Link
             href="/companies"
-            className="text-xs font-medium text-brand-primary hover:underline whitespace-nowrap"
+            className="text-[13px] font-medium text-brand-accent hover:underline"
           >
-            All companies
+            Show all
           </Link>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-surface-subtle text-xs uppercase tracking-wider text-ink-secondary">
-              <tr>
-                <th className="px-5 py-3 text-left font-medium">Company</th>
-                <th className="px-5 py-3 text-right font-medium">Est. Current Balance</th>
-                <th className="px-5 py-3 text-right font-medium">Latest Reported Balance</th>
-                <th className="px-5 py-3 text-right font-medium">Liquidity Floor</th>
-                <th className="px-5 py-3 text-right font-medium">Net Cash Flow</th>
-                <th className="px-5 py-3 text-center font-medium">Open Alerts</th>
-                <th className="px-5 py-3 text-right font-medium">Profile</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-subtle tabular-nums">
-              {snapshot.companies.map((company: CompanyFinancialSnapshot) => {
-                const counts = companyAlertCounts[company.companyId] ?? { open: 0, high: 0 };
-                const latestRep = company.latestReportedBankBalance;
-                return (
-                  <tr
-                    key={company.companyId}
-                    className="hover:bg-surface-subtle/50 transition-colors"
-                  >
-                    <td className="px-5 py-4">
-                      <Link
-                        href={`/companies/${company.slug}`}
-                        className="font-semibold text-ink-primary hover:text-brand-primary"
-                      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {snapshot.companies.map((company: CompanyFinancialSnapshot) => {
+            const counts = companyAlertCounts[company.companyId] ?? { open: 0, high: 0 };
+            const latestRep = company.latestReportedBankBalance;
+
+            return (
+              <Link
+                key={company.companyId}
+                href={`/companies/${company.slug}`}
+                className="group block rounded-xl bg-surface-subtle/75 hover:bg-surface-subtle border border-border-subtle/70 hover:border-border-strong p-5 transition-colors"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="h-8 w-8 rounded-lg bg-white border border-border-subtle text-brand-primary text-[11px] font-semibold inline-flex items-center justify-center shrink-0">
+                      {companyInitials(company.name)}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-semibold text-ink-primary truncate group-hover:text-brand-accent transition-colors">
                         {company.name}
-                      </Link>
-                      <p className="mt-0.5 font-mono text-xs text-ink-muted">
-                        {company.bankName} / {company.maskedLabel}
                       </p>
-                    </td>
+                      <p className="text-xs text-ink-muted">
+                        {company.bankName} ·{" "}
+                        <span className="font-mono">{company.maskedLabel}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 ${
+                      company.isCurrentlyBelowLiquidityFloor
+                        ? "bg-status-critical-bg text-status-critical"
+                        : company.historicalBreachDaysCount > 0
+                          ? "bg-status-warning-bg text-status-warning"
+                          : "bg-status-healthy-bg text-status-healthy"
+                    }`}
+                  >
+                    {company.isCurrentlyBelowLiquidityFloor
+                      ? "Below floor"
+                      : company.historicalBreachDaysCount > 0
+                        ? "Watch"
+                        : "Healthy"}
+                  </span>
+                </div>
 
-                    <td className="px-5 py-4 text-right">
-                      <p className="font-semibold text-ink-primary">
-                        {formatNgn(company.estimatedCurrentBalanceKobo)}
-                      </p>
-                      <p
-                        className={`mt-0.5 text-xs ${
-                          company.isCurrentlyBelowLiquidityFloor
-                            ? "text-status-critical"
-                            : company.historicalBreachDaysCount > 0
-                              ? "text-status-warning"
-                              : "text-status-healthy"
-                        }`}
-                      >
-                        {company.isCurrentlyBelowLiquidityFloor
-                          ? "Below floor"
-                          : company.historicalBreachDaysCount > 0
-                            ? `${company.historicalBreachDaysCount} prior breach day${company.historicalBreachDaysCount === 1 ? "" : "s"}`
-                            : "Above floor all days"}
-                      </p>
-                    </td>
-
-                    <td className="px-5 py-4 text-right">
+                <dl className="mt-5 grid grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <dt className="text-ink-muted">Est. balance</dt>
+                    <dd className="mt-1 text-[14px] font-semibold text-ink-primary">
+                      <MoneyAmount kobo={company.estimatedCurrentBalanceKobo} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-muted">Reported</dt>
+                    <dd className="mt-1 text-[14px] font-semibold text-ink-primary">
                       {latestRep ? (
-                        <>
-                          <p className="font-medium text-ink-primary">
-                            {formatNgn(latestRep.amountKobo)}
-                          </p>
-                          <p className="mt-0.5 text-xs text-ink-muted">
-                            <span className="font-mono">{latestRep.reference}</span>,{" "}
-                            {latestRep.discrepancyKobo === 0
-                              ? "exact match"
-                              : `variance ${formatNgn(latestRep.discrepancyKobo, { showSign: true })}`}
-                          </p>
-                        </>
+                        <MoneyAmount kobo={latestRep.amountKobo} />
                       ) : (
-                        <span className="text-xs text-ink-muted">Not reported</span>
+                        <span className="font-normal text-ink-muted">None</span>
                       )}
-                    </td>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-muted">Liquidity floor</dt>
+                    <dd className="mt-1 text-[14px] font-medium text-ink-secondary">
+                      <MoneyAmount kobo={company.liquidityFloorKobo} />
+                    </dd>
+                  </div>
+                </dl>
 
-                    <td className="px-5 py-4 text-right">
-                      <p className="text-ink-primary">
-                        {formatNgn(company.liquidityFloorKobo)}
-                      </p>
-                      <p className="mt-0.5 text-xs text-ink-muted">
-                        Buffer: {formatNgn(company.liquidityHeadroomKobo, { showSign: true })}
-                      </p>
-                    </td>
-
-                    <td
-                      className={`px-5 py-4 text-right font-medium whitespace-nowrap ${
-                        company.netCashFlowKobo >= 0
-                          ? "text-status-healthy"
-                          : "text-status-critical"
-                      }`}
-                    >
-                      {formatNgn(company.netCashFlowKobo, { showSign: true })}
-                    </td>
-
-                    <td className="px-5 py-4 text-center">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded border text-xs font-medium bg-surface-subtle text-ink-primary border-border-subtle">
-                        {counts.open}
-                        {counts.high > 0 ? ` (${counts.high} high)` : ""}
+                <div className="mt-4 pt-3.5 border-t border-border-subtle flex items-center justify-between text-xs">
+                  <span className="text-ink-muted tabular-nums">
+                    {counts.open} open alert{counts.open === 1 ? "" : "s"}
+                    {counts.high > 0 && (
+                      <span className="ml-1 text-status-critical font-medium">
+                        ({counts.high} high)
                       </span>
-                    </td>
-
-                    <td className="px-5 py-4 text-right">
-                      <Link
-                        href={`/companies/${company.slug}`}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-brand-primary hover:underline"
-                      >
-                        <span>View</span>
-                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                    )}
+                    {latestRep && latestRep.discrepancyKobo === 0 && (
+                      <span className="ml-2 text-ink-muted">· Reconciled</span>
+                    )}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-medium text-brand-accent">
+                    <span>View profile</span>
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.65} />
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      {/* Historical Charts */}
-      <CashFlowCharts
-        data={chartData}
-        title="Portfolio Cash Flow & Balance Trajectory"
-      />
-
-      {/* Lower Two-Column Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
-          <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between">
-            <h2 className="text-base font-semibold text-ink-primary">
+      {/* Recent Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <section className="lg:col-span-7 space-y-3 min-w-0">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
               Recent Transactions
             </h2>
             <Link
               href="/transactions"
-              className="text-xs font-medium text-brand-primary hover:underline"
+              className="text-[13px] font-medium text-brand-accent hover:underline"
             >
-              Search register
+              View register
             </Link>
           </div>
-          <div className="divide-y divide-border-subtle">
-            {recentTransactions.length === 0 ? (
-              <p className="px-5 py-8 text-center text-sm text-ink-muted">
-                No posted transactions yet.
-              </p>
-            ) : (
-              recentTransactions.map((tx) => (
-                <button
-                  key={tx.id}
-                  type="button"
-                  onClick={() => setSelectedEmailId(tx.rawEmailId)}
-                  className="w-full px-5 py-3 text-left flex items-center justify-between gap-4 hover:bg-surface-subtle/60 transition-colors cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-medium text-ink-primary">
-                        {tx.reference}
-                      </span>
-                      <TxTypeBadge txType={tx.txType} />
-                      <span className="text-xs text-ink-muted truncate">
-                        {tx.companyName}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-sm text-ink-primary truncate">
-                      {tx.counterparty}
-                    </p>
-                    <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
-                      {formatWatDateTime(tx.transactionTimestampIso)}
-                    </p>
-                  </div>
-                  <div className="text-right tabular-nums shrink-0">
-                    <p
-                      className={`text-sm font-semibold ${
-                        tx.txType === "credit" ? "text-status-healthy" : "text-ink-primary"
-                      }`}
+
+          <div className="overflow-x-auto border-t border-border-subtle">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border-subtle text-xs font-medium text-ink-muted">
+                  <th className="py-3 pr-4 text-left font-medium">Counterparty</th>
+                  <th className="py-3 pr-4 text-left font-medium hidden sm:table-cell">
+                    Company
+                  </th>
+                  <th className="py-3 pr-4 text-left font-medium">Type</th>
+                  <th className="py-3 text-right font-medium">Amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-subtle">
+                {recentTransactions.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-sm text-ink-muted">
+                      No posted transactions yet.
+                    </td>
+                  </tr>
+                ) : (
+                  recentTransactions.map((tx) => (
+                    <tr
+                      key={tx.id}
+                      onClick={() => setSelectedEmailId(tx.rawEmailId)}
+                      className="cursor-pointer hover:bg-surface-hover transition-colors"
                     >
-                      {tx.txType === "credit" ? "+" : "-"}
-                      {formatNgn(tx.amountKobo)}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-ink-muted">Inspect email</p>
-                  </div>
-                </button>
-              ))
-            )}
+                      <td className="py-3 pr-4 min-w-0">
+                        <p className="text-[13px] font-medium text-ink-primary truncate max-w-[230px]">
+                          {tx.counterparty}
+                        </p>
+                        <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
+                          {tx.reference}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-4 hidden sm:table-cell whitespace-nowrap">
+                        <p className="text-[13px] text-ink-secondary">{tx.companyName}</p>
+                        <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                          {formatWatDateTime(tx.transactionTimestampIso)}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-4 whitespace-nowrap">
+                        <TxTypeBadge txType={tx.txType} />
+                      </td>
+                      <td className="py-3 text-right whitespace-nowrap">
+                        <span
+                          className={`text-[13px] font-semibold ${
+                            tx.txType === "credit"
+                              ? "text-status-healthy"
+                              : "text-ink-primary"
+                          }`}
+                        >
+                          <MoneyAmount
+                            kobo={tx.txType === "credit" ? tx.amountKobo : -tx.amountKobo}
+                            showSign
+                          />
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </section>
 
-        <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
-          <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between">
-            <h2 className="text-base font-semibold text-ink-primary">
-              Outstanding Risk Alerts
+        <section className="lg:col-span-5 space-y-3 min-w-0">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+              Open Risk Alerts
             </h2>
             <Link
               href="/alerts"
-              className="text-xs font-medium text-brand-primary hover:underline"
+              className="text-[13px] font-medium text-brand-accent hover:underline"
             >
-              Open workflow
+              Open queue
             </Link>
           </div>
-          <div className="divide-y divide-border-subtle">
+
+          <div className="border-t border-border-subtle divide-y divide-border-subtle">
             {openAlerts.length === 0 ? (
-              <p className="px-5 py-8 text-center text-sm text-ink-muted">
-                No open risk alerts at this time.
+              <p className="py-8 text-center text-sm text-ink-muted">
+                No open risk alerts.
               </p>
             ) : (
               openAlerts.map((alert) => (
                 <Link
                   key={alert.id}
                   href={`/alerts?alertId=${alert.id}`}
-                  className="block px-5 py-3.5 hover:bg-surface-subtle/60 transition-colors"
+                  className="block py-3.5 hover:bg-surface-hover -mx-2 px-2 rounded-lg transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <SeverityBadge severity={alert.severity} />
-                      <span className="text-xs text-ink-muted truncate">
-                        {alert.companyName}
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-medium text-ink-muted whitespace-nowrap">
+                    <SeverityBadge severity={alert.severity} variant="dot" />
+                    <span className="text-[11px] text-ink-muted truncate">
                       {RISK_RULE_LABELS[alert.ruleType]}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-sm font-medium text-ink-primary">
+                  <p className="mt-1 text-[13px] font-medium text-ink-primary">
                     {alert.title}
                   </p>
-                  <p className="mt-0.5 text-xs text-ink-secondary line-clamp-2">
-                    {alert.summary}
-                  </p>
+                  <p className="mt-0.5 text-xs text-ink-muted">{alert.companyName}</p>
                 </Link>
               ))
             )}

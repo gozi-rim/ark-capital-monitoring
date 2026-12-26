@@ -2,44 +2,90 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
 import {
-  Activity,
+  ArrowLeftRight,
+  Bell,
+  BookOpenText,
   Building2,
-  FileSearch,
-  LayoutDashboard,
-  ListOrdered,
+  LayoutGrid,
   LogOut,
+  Menu,
   ShieldAlert,
+  Upload,
+  X,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ShellNavData } from "@/lib/finance/queries";
 
-interface NavItem {
-  href: string;
-  label: string;
-  icon: typeof LayoutDashboard;
-  phaseNote?: string;
+function ArkMark() {
+  return (
+    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-brand-primary shrink-0">
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 14 14"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <path
+          d="M2.5 11L6.25 3H7.75L11.5 11"
+          stroke="white"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M4.2 8.2H9.8"
+          stroke="white"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  );
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Overview", icon: LayoutDashboard },
+function getInitials(name: string | null | undefined, email: string | null): string {
+  const source = name?.trim() || email?.split("@")[0] || "AC";
+  const parts = source.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
+const NAV_ITEMS = [
+  { href: "/", label: "Overview", icon: LayoutGrid },
   { href: "/companies", label: "Companies", icon: Building2 },
-  { href: "/transactions", label: "Transactions", icon: ListOrdered },
+  { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { href: "/alerts", label: "Risk Alerts", icon: ShieldAlert },
-  { href: "/ingestion", label: "Ingestion Audit", icon: FileSearch },
-  { href: "/intelligence", label: "Intelligence", icon: Activity },
+  { href: "/ingestion", label: "Ingestion", icon: Upload },
+  { href: "/intelligence", label: "Intelligence", icon: BookOpenText },
 ];
 
 export function AppShell({
   userEmail,
+  userFullName,
   supabaseConfigured,
+  navData,
   children,
 }: {
   userEmail: string | null;
+  userFullName?: string | null;
   supabaseConfigured: boolean;
+  navData?: ShellNavData;
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const companies = navData?.companies ?? [];
+  const openAlertsCount = navData?.openAlertsCount ?? 0;
+  const highAlertsCount = navData?.highAlertsCount ?? 0;
+  const displayName = userFullName?.trim() || "Monitoring Officer";
+  const initials = getInitials(userFullName, userEmail);
 
   async function handleSignOut() {
     await fetch("/api/auth/signout", { method: "POST" });
@@ -47,144 +93,242 @@ export function AppShell({
     router.refresh();
   }
 
-  return (
-    <div className="min-h-screen flex bg-surface-canvas text-ink-primary">
-      <aside className="hidden md:flex md:w-64 md:flex-col border-r border-border-subtle bg-surface-card">
-        <div className="px-6 py-5 border-b border-border-subtle">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-primary">
-            Ark Capital
-          </p>
-          <p className="mt-1 text-sm font-medium text-ink-primary">
-            Portfolio Monitoring
-          </p>
-        </div>
+  function renderNavLinks(onNavigate?: () => void) {
+    return NAV_ITEMS.map((item) => {
+      const Icon = item.icon;
+      const isActive =
+        item.href === "/"
+          ? pathname === "/"
+          : pathname === item.href || pathname.startsWith(`${item.href}/`);
+      const isCompanies = item.href === "/companies";
+      const isAlerts = item.href === "/alerts";
+      const isCompanyDetail = pathname.startsWith("/companies/");
 
-        <nav className="flex-1 px-3 py-4 space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const isImplemented = !item.phaseNote;
+      return (
+        <div key={item.href}>
+          <Link
+            href={item.href}
+            onClick={onNavigate}
+            className={`flex items-center justify-between gap-2 px-3 py-2 text-[13px] rounded-lg transition-colors ${
+              isActive && !(isCompanies && isCompanyDetail)
+                ? "bg-brand-primary-soft text-brand-primary font-semibold"
+                : isActive
+                  ? "text-ink-primary font-semibold hover:bg-surface-subtle"
+                  : "text-ink-secondary font-medium hover:bg-surface-subtle hover:text-ink-primary"
+            }`}
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.65} />
+              <span className="truncate">{item.label}</span>
+            </span>
 
-            if (!isImplemented) {
-              return (
-                <div
-                  key={item.href}
-                  className="flex items-center justify-between px-3 py-2 text-sm text-ink-muted rounded-md cursor-default"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4" strokeWidth={1.75} />
-                    <span>{item.label}</span>
-                  </span>
-                  <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-surface-subtle text-ink-muted">
-                    {item.phaseNote}
-                  </span>
-                </div>
-              );
-            }
+            {isCompanies && companies.length > 0 && (
+              <span className="text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded-md bg-surface-subtle text-ink-muted">
+                {companies.length}
+              </span>
+            )}
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                  isActive
-                    ? "bg-brand-primary text-white"
-                    : "text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary"
+            {isAlerts && openAlertsCount > 0 && (
+              <span
+                className={`text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md ${
+                  highAlertsCount > 0
+                    ? "bg-status-critical-bg text-status-critical"
+                    : "bg-surface-subtle text-ink-secondary"
                 }`}
               >
-                <Icon className="h-4 w-4" strokeWidth={1.75} />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+                {openAlertsCount}
+              </span>
+            )}
+          </Link>
+
+          {isCompanies && companies.length > 0 && (
+            <div className="mt-0.5 space-y-0.5 pl-9 pr-2 pb-1">
+              {companies.map((company) => {
+                const companyHref = `/companies/${company.slug}`;
+                const activeCompany = pathname === companyHref;
+                return (
+                  <Link
+                    key={company.slug}
+                    href={companyHref}
+                    onClick={onNavigate}
+                    className={`block py-1.5 text-[12.5px] truncate transition-colors ${
+                      activeCompany
+                        ? "font-semibold text-brand-primary"
+                        : "text-ink-muted hover:text-ink-primary"
+                    }`}
+                  >
+                    {company.name}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    });
+  }
+
+  return (
+    <div className="min-h-screen flex bg-surface-canvas text-ink-primary">
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:flex md:w-[236px] shrink-0 flex-col bg-surface-sidebar border-r border-border-subtle sticky top-0 h-screen">
+        <div className="h-16 px-5 flex items-center gap-2.5 shrink-0">
+          <Link href="/" className="flex items-center gap-2.5">
+            <ArkMark />
+            <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink-primary">
+              Ark Capital
+            </span>
+          </Link>
+        </div>
+
+        <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto">
+          {renderNavLinks()}
         </nav>
 
-        <div className="px-4 py-4 border-t border-border-subtle text-xs text-ink-muted space-y-2">
-          <div className="flex items-center justify-between">
-            <span>Currency</span>
-            <span className="font-mono font-medium text-ink-secondary">NGN</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span>Time zone</span>
-            <span className="font-mono font-medium text-ink-secondary">WAT (UTC+1)</span>
-          </div>
+        <div className="px-3 py-3 border-t border-border-subtle shrink-0">
+          {userEmail ? (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg transition-colors cursor-pointer"
+            >
+              <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.65} />
+              <span>Sign out</span>
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg transition-colors"
+            >
+              <span>Sign in</span>
+            </Link>
+          )}
+          <p className="px-3 pt-1.5 text-[11px] text-ink-muted">NGN · WAT (UTC+1)</p>
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="border-b border-border-subtle bg-surface-card">
-          <div className="h-14 md:h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="md:hidden text-xs font-semibold uppercase tracking-[0.12em] text-brand-primary shrink-0">
-                Ark Capital
-              </span>
-              <div className="hidden md:flex items-center gap-2 text-xs text-ink-secondary">
-                <span
-                  className={`inline-block h-2 w-2 rounded-full ${
-                    supabaseConfigured ? "bg-status-healthy" : "bg-status-warning"
-                  }`}
-                />
-                <span>
-                  {supabaseConfigured
-                    ? "PostgreSQL connected"
-                    : "Database configuration pending"}
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 md:hidden bg-[#0b1527]/30 backdrop-blur-[1px] flex"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <aside
+            className="w-[264px] max-w-[85vw] bg-surface-sidebar h-full flex flex-col border-r border-border-subtle shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="h-16 px-5 flex items-center justify-between border-b border-border-subtle shrink-0">
+              <Link
+                href="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2.5"
+              >
+                <ArkMark />
+                <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink-primary">
+                  Ark Capital
                 </span>
-              </div>
+              </Link>
+              <button
+                type="button"
+                aria-label="Close navigation menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-subtle cursor-pointer"
+              >
+                <X className="h-4 w-4" strokeWidth={1.65} />
+              </button>
             </div>
 
-            <div className="flex items-center gap-3 shrink-0">
+            <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
+              {renderNavLinks(() => setMobileMenuOpen(false))}
+            </nav>
+
+            <div className="px-3 py-3 border-t border-border-subtle shrink-0">
               {userEmail ? (
-                <>
-                  <span className="hidden sm:inline text-xs font-mono text-ink-secondary">
-                    {userEmail}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleSignOut}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-border-subtle text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    <span>Sign out</span>
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg transition-colors cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.65} />
+                  <span>Sign out</span>
+                </button>
               ) : (
                 <Link
                   href="/login"
-                  className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md border border-border-subtle text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary transition-colors whitespace-nowrap"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg transition-colors"
                 >
-                  Sign in
+                  <span>Sign in</span>
                 </Link>
               )}
+              <p className="px-3 pt-1.5 text-[11px] text-ink-muted">NGN · WAT (UTC+1)</p>
             </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Workspace Column */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-16 bg-surface-canvas border-b border-border-subtle/80 px-5 sm:px-8 flex items-center justify-between gap-4 shrink-0 sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              aria-label="Open navigation menu"
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden h-8 w-8 inline-flex items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-subtle cursor-pointer"
+            >
+              <Menu className="h-4 w-4" strokeWidth={1.65} />
+            </button>
+            <Link href="/" className="md:hidden flex items-center gap-2 shrink-0">
+              <ArkMark />
+              <span className="text-[14px] font-semibold tracking-[-0.02em] text-ink-primary">
+                Ark Capital
+              </span>
+            </Link>
+            {!supabaseConfigured && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-status-warning bg-status-warning-bg px-2.5 py-1 rounded-md">
+                <span className="h-1.5 w-1.5 rounded-full bg-status-warning" />
+                Database setup pending
+              </span>
+            )}
           </div>
 
-          <nav className="flex md:hidden flex-wrap items-center gap-1.5 px-4 pb-3 text-xs">
-            {NAV_ITEMS.filter((item) => !item.phaseNote).map((item) => {
-              const isActive =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`px-2.5 py-1 rounded whitespace-nowrap ${
-                    isActive
-                      ? "bg-brand-primary text-white"
-                      : "bg-surface-subtle text-ink-secondary hover:text-ink-primary"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+          <div className="flex items-center gap-3 shrink-0">
+            <Link
+              href="/alerts"
+              aria-label="Risk alerts"
+              className="relative h-8 w-8 inline-flex items-center justify-center rounded-lg text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle transition-colors"
+            >
+              <Bell className="h-4 w-4" strokeWidth={1.65} />
+              {highAlertsCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-status-critical" />
+              )}
+            </Link>
+
+            {userEmail ? (
+              <div className="flex items-center gap-2.5 pl-1">
+                <span className="h-8 w-8 rounded-full bg-brand-primary text-white text-[11px] font-semibold inline-flex items-center justify-center shrink-0">
+                  {initials}
+                </span>
+                <div className="hidden sm:block leading-tight">
+                  <p className="text-[13px] font-medium text-ink-primary">{displayName}</p>
+                  <p className="text-[11px] text-ink-muted truncate max-w-[190px]">
+                    {userEmail}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 text-ink-primary hover:bg-surface-subtle transition-colors whitespace-nowrap"
+              >
+                Sign in
+              </Link>
+            )}
+          </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 bg-surface-canvas px-5 sm:px-8 lg:px-10 py-7 max-w-[1280px] w-full mx-auto">
           {children}
         </main>
       </div>

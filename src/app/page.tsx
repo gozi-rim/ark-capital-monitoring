@@ -1,6 +1,10 @@
 import { PortfolioDashboard } from "@/components/dashboard/PortfolioDashboard";
 import { AppShell } from "@/components/layout/AppShell";
-import { getAuthenticatedContext, loadPortfolioOverviewData } from "@/lib/finance/queries";
+import {
+  getAuthenticatedContext,
+  loadPortfolioOverviewData,
+  loadShellNavData,
+} from "@/lib/finance/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
@@ -11,24 +15,31 @@ export default async function HomePage() {
   if (!configured) {
     return (
       <AppShell userEmail={null} supabaseConfigured={false}>
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-8">
-          <h1 className="text-xl font-semibold text-ink-primary">
-            Database Configuration Pending
+        <div className="bg-surface-card border border-border-subtle rounded-xl p-8">
+          <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink-primary">
+            Database setup pending
           </h1>
           <p className="mt-2 text-sm text-ink-secondary">
-            Configure Supabase environment variables to load live portfolio balances,
-            transactions, and automated risk alerts.
+            Configure Supabase environment variables to load live portfolio data.
           </p>
         </div>
       </AppShell>
     );
   }
 
-  const auth = await getAuthenticatedContext();
-  const data = await loadPortfolioOverviewData();
+  const [auth, data, navData] = await Promise.all([
+    getAuthenticatedContext(),
+    loadPortfolioOverviewData(),
+    loadShellNavData(),
+  ]);
 
   return (
-    <AppShell userEmail={auth?.email ?? null} supabaseConfigured={true}>
+    <AppShell
+      userEmail={auth?.email ?? null}
+      userFullName={auth?.fullName ?? null}
+      supabaseConfigured={true}
+      navData={navData}
+    >
       <PortfolioDashboard
         snapshot={data.snapshot}
         recentTransactions={data.recentTransactions}

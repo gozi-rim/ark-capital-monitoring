@@ -95,8 +95,8 @@ Upload [`tests/fixtures/synthetic_incremental_batch.csv`](./tests/fixtures/synth
 
 ## Design System
 
-- **Active Theme (Brand Option 2):** Deep Pine (`#0D3B2E`) & Warm Stone (`#F8F7F4`) with `IBM Plex Sans`, `IBM Plex Mono`, `tabular-nums`, and Lucide React icons (`1.75` stroke).
-- **Backup Theme (Brand Option 1):** Deep Institutional Navy (`#0F2942`) preserved in `src/app/globals.css` under `[data-theme="navy-backup"]`.
+- **Active Theme (Brand Option A):** Deep Institutional Navy (`#0F2942`) on a clean white workspace (`#FFFFFF`) with cool slate sidebar (`#F8FAFC`), `Plus Jakarta Sans`, `JetBrains Mono`, `tabular-nums`, borderless semantic status tags, and Lucide React icons (`1.65` stroke).
+- **Backup Theme (Brand Option 2):** Deep Pine (`#0D3B2E`) & Warm Stone (`#F8F7F4`) preserved in `src/app/globals.css` under `[data-theme="pine-backup"]`.
 
 ## Actual Development Hours
 

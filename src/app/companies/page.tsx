@@ -1,31 +1,52 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { getAuthenticatedContext, loadPortfolioOverviewData } from "@/lib/finance/queries";
-import { formatNgn } from "@/lib/ingestion/money";
+import { MoneyAmount } from "@/components/shared/MoneyAmount";
+import {
+  getAuthenticatedContext,
+  loadPortfolioOverviewData,
+  loadShellNavData,
+} from "@/lib/finance/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
 
+function companyInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+}
+
 export default async function CompaniesPage() {
   const configured = isSupabaseConfigured();
-  const auth = configured ? await getAuthenticatedContext() : null;
-  const data = configured ? await loadPortfolioOverviewData() : null;
+  const [auth, data, navData] = configured
+    ? await Promise.all([
+        getAuthenticatedContext(),
+        loadPortfolioOverviewData(),
+        loadShellNavData(),
+      ])
+    : [null, null, undefined];
 
   return (
-    <AppShell userEmail={auth?.email ?? null} supabaseConfigured={configured}>
+    <AppShell
+      userEmail={auth?.email ?? null}
+      userFullName={auth?.fullName ?? null}
+      supabaseConfigured={configured}
+      navData={navData}
+    >
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink-primary">
-            Portfolio Companies
+          <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-ink-primary">
+            Companies
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Review individual account liquidity, reported balance reconciliation, and
-            company-level risk thresholds.
+          <p className="mt-1 text-sm text-ink-muted">
+            Monitored accounts, balance reconciliation, and liquidity thresholds.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 tabular-nums">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {(data?.snapshot.companies ?? []).map((company) => {
             const alertCounts = data?.companyAlertCounts[company.companyId] ?? {
               open: 0,
@@ -35,24 +56,30 @@ export default async function CompaniesPage() {
               <Link
                 key={company.companyId}
                 href={`/companies/${company.slug}`}
-                className="block bg-surface-card border border-border-subtle rounded-lg p-6 hover:border-brand-primary transition-colors"
+                className="group block bg-white border border-border-subtle rounded-xl p-6 hover:border-border-strong transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-semibold text-ink-primary">
-                      {company.name}
-                    </h2>
-                    <p className="mt-0.5 font-mono text-xs text-ink-muted">
-                      {company.bankName} / {company.maskedLabel}
-                    </p>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="h-9 w-9 rounded-lg bg-surface-subtle text-brand-primary text-xs font-semibold inline-flex items-center justify-center shrink-0">
+                      {companyInitials(company.name)}
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink-primary truncate group-hover:text-brand-accent transition-colors">
+                        {company.name}
+                      </h2>
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        {company.bankName} ·{" "}
+                        <span className="font-mono">{company.maskedLabel}</span>
+                      </p>
+                    </div>
                   </div>
                   <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded border text-xs font-medium ${
+                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 ${
                       company.isCurrentlyBelowLiquidityFloor
-                        ? "bg-status-critical-bg text-status-critical border-status-critical-border"
+                        ? "bg-status-critical-bg text-status-critical"
                         : company.historicalBreachDaysCount > 0
-                          ? "bg-status-warning-bg text-status-warning border-status-warning-border"
-                          : "bg-status-healthy-bg text-status-healthy border-status-healthy-border"
+                          ? "bg-status-warning-bg text-status-warning"
+                          : "bg-status-healthy-bg text-status-healthy"
                     }`}
                   >
                     {company.isCurrentlyBelowLiquidityFloor
@@ -63,45 +90,53 @@ export default async function CompaniesPage() {
                   </span>
                 </div>
 
-                <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <dt className="text-xs text-ink-muted">Est. Current Balance</dt>
-                    <dd className="mt-0.5 font-semibold text-ink-primary">
-                      {formatNgn(company.estimatedCurrentBalanceKobo)}
+                <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
+                  <div className="rounded-lg bg-surface-subtle px-4 py-3">
+                    <dt className="text-xs text-ink-muted">Estimated balance</dt>
+                    <dd className="mt-1 text-[16px] font-semibold text-ink-primary">
+                      <MoneyAmount kobo={company.estimatedCurrentBalanceKobo} />
                     </dd>
                   </div>
-                  <div>
-                    <dt className="text-xs text-ink-muted">Latest Reported</dt>
-                    <dd className="mt-0.5 font-medium text-ink-primary">
-                      {company.latestReportedBankBalance
-                        ? formatNgn(company.latestReportedBankBalance.amountKobo)
-                        : "Not reported"}
+                  <div className="rounded-lg bg-surface-subtle px-4 py-3">
+                    <dt className="text-xs text-ink-muted">Latest reported</dt>
+                    <dd className="mt-1 text-[16px] font-semibold text-ink-primary">
+                      {company.latestReportedBankBalance ? (
+                        <MoneyAmount kobo={company.latestReportedBankBalance.amountKobo} />
+                      ) : (
+                        <span className="text-sm font-normal text-ink-muted">
+                          Not reported
+                        </span>
+                      )}
                     </dd>
                   </div>
-                  <div>
-                    <dt className="text-xs text-ink-muted">Net Cash Flow</dt>
+                  <div className="rounded-lg bg-surface-subtle px-4 py-3">
+                    <dt className="text-xs text-ink-muted">Net cash flow</dt>
                     <dd
-                      className={`mt-0.5 font-medium ${
+                      className={`mt-1 text-[15px] font-semibold ${
                         company.netCashFlowKobo >= 0
                           ? "text-status-healthy"
                           : "text-status-critical"
                       }`}
                     >
-                      {formatNgn(company.netCashFlowKobo, { showSign: true })}
+                      <MoneyAmount kobo={company.netCashFlowKobo} showSign />
                     </dd>
                   </div>
-                  <div>
-                    <dt className="text-xs text-ink-muted">Open Alerts</dt>
-                    <dd className="mt-0.5 font-medium text-ink-primary">
+                  <div className="rounded-lg bg-surface-subtle px-4 py-3">
+                    <dt className="text-xs text-ink-muted">Open alerts</dt>
+                    <dd className="mt-1 text-[15px] font-semibold text-ink-primary tabular-nums">
                       {alertCounts.open}
-                      {alertCounts.high > 0 ? ` (${alertCounts.high} high)` : ""}
+                      {alertCounts.high > 0 && (
+                        <span className="ml-1.5 text-xs font-medium text-status-critical">
+                          {alertCounts.high} high
+                        </span>
+                      )}
                     </dd>
                   </div>
                 </dl>
 
-                <div className="mt-5 pt-4 border-t border-border-subtle flex items-center justify-between text-xs font-medium text-brand-primary">
-                  <span>Open company financial profile</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                <div className="mt-5 pt-4 border-t border-border-subtle flex items-center justify-between text-[13px] font-medium text-brand-accent">
+                  <span>Open profile</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.65} />
                 </div>
               </Link>
             );

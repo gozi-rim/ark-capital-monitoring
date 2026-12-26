@@ -2,14 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  Download,
-  FileText,
-  RefreshCw,
-  Send,
-} from "lucide-react";
+import { AlertCircle, Download, RefreshCw, Send } from "lucide-react";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import { SeverityBadge } from "@/components/shared/StatusBadge";
 import type {
@@ -93,7 +86,7 @@ function buildMarkdownReport(
   return lines.join("\n");
 }
 
-function CitationChips({
+function ReferenceLinks({
   refs,
   refToEmailId,
   onSelectEmail,
@@ -113,7 +106,7 @@ function CitationChips({
           return (
             <span
               key={ref}
-              className="font-mono text-[11px] px-1.5 py-0.5 rounded border border-border-subtle bg-surface-subtle text-ink-secondary"
+              className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-surface-subtle text-ink-secondary"
             >
               {ref}
             </span>
@@ -124,11 +117,10 @@ function CitationChips({
             key={ref}
             type="button"
             onClick={() => onSelectEmail(emailId)}
-            className="inline-flex items-center gap-1 font-mono text-[11px] px-1.5 py-0.5 rounded border border-border-subtle bg-surface-subtle text-brand-primary hover:border-brand-primary hover:bg-brand-primary-soft transition-colors cursor-pointer"
+            className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-brand-accent-soft text-brand-accent hover:bg-brand-primary-soft transition-colors cursor-pointer"
             title="Inspect original bank email"
           >
-            <FileText className="h-3 w-3" strokeWidth={1.75} />
-            <span>{ref}</span>
+            {ref}
           </button>
         );
       })}
@@ -136,26 +128,28 @@ function CitationChips({
   );
 }
 
-const PRIORITY_STYLES: Record<"immediate" | "short_term" | "monitoring", { label: string; cls: string }> = {
+const PRIORITY_STYLES: Record<
+  "immediate" | "short_term" | "monitoring",
+  { label: string; cls: string }
+> = {
   immediate: {
     label: "Immediate",
-    cls: "bg-status-critical-bg text-status-critical border-status-critical-border",
+    cls: "bg-status-critical-bg text-status-critical",
   },
   short_term: {
-    label: "Short Term",
-    cls: "bg-status-warning-bg text-status-warning border-status-warning-border",
+    label: "Short term",
+    cls: "bg-status-warning-bg text-status-warning",
   },
   monitoring: {
     label: "Monitoring",
-    cls: "bg-status-neutral-bg text-status-neutral border-status-neutral-border",
+    cls: "bg-status-neutral-bg text-status-neutral",
   },
 };
 
 const LIQUIDITY_STYLES: Record<"Healthy" | "Watch" | "Elevated Risk", string> = {
-  Healthy: "bg-status-healthy-bg text-status-healthy border-status-healthy-border",
-  Watch: "bg-status-warning-bg text-status-warning border-status-warning-border",
-  "Elevated Risk":
-    "bg-status-critical-bg text-status-critical border-status-critical-border",
+  Healthy: "bg-status-healthy-bg text-status-healthy",
+  Watch: "bg-status-warning-bg text-status-warning",
+  "Elevated Risk": "bg-status-critical-bg text-status-critical",
 };
 
 export function IntelligenceWorkspace({
@@ -179,7 +173,8 @@ export function IntelligenceWorkspace({
     canViewPortfolio ? initialScope : "company"
   );
   const [companySlug, setCompanySlug] = useState<string>(
-    initialCompanySlug && uniqueCompanies.some((c) => c.companySlug === initialCompanySlug)
+    initialCompanySlug &&
+      uniqueCompanies.some((c) => c.companySlug === initialCompanySlug)
       ? initialCompanySlug
       : uniqueCompanies[0]?.companySlug ?? ""
   );
@@ -201,8 +196,8 @@ export function IntelligenceWorkspace({
   const currentCompany = uniqueCompanies.find((c) => c.companySlug === companySlug);
   const scopeTitle =
     scope === "portfolio"
-      ? "Portfolio Financial Intelligence Brief"
-      : `${currentCompany?.companyName ?? "Company"} Financial Intelligence Brief`;
+      ? "Portfolio Brief"
+      : `${currentCompany?.companyName ?? "Company"} Brief`;
 
   const loadCached = useCallback(async () => {
     setLoadingBrief(true);
@@ -215,7 +210,7 @@ export function IntelligenceWorkspace({
       const res = await fetch(`/api/ai/brief?${params.toString()}`);
       const data = await res.json();
       if (!res.ok) {
-        setBriefError(data.error ?? "Failed to load cached intelligence brief.");
+        setBriefError(data.error ?? "Failed to load cached brief.");
         return;
       }
       setAiConfigured(Boolean(data.configured));
@@ -251,7 +246,7 @@ export function IntelligenceWorkspace({
       });
       const data = await res.json();
       if (!res.ok) {
-        setBriefError(data.error ?? "Unable to generate financial brief.");
+        setBriefError(data.error ?? "Unable to generate brief.");
         return;
       }
       setBriefData(data as VerifiedFinancialBrief);
@@ -272,8 +267,7 @@ export function IntelligenceWorkspace({
     const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    const fileSlug =
-      scope === "portfolio" ? "portfolio" : companySlug || "company";
+    const fileSlug = scope === "portfolio" ? "portfolio" : companySlug || "company";
     link.href = url;
     link.download = `ark-capital-${fileSlug}-brief.md`;
     document.body.appendChild(link);
@@ -317,7 +311,7 @@ export function IntelligenceWorkspace({
       setQuestion("");
     } catch (err) {
       setQaError(
-        err instanceof Error ? err.message : "Network error contacting AI service."
+        err instanceof Error ? err.message : "Network error contacting brief service."
       );
     } finally {
       setAskingQa(false);
@@ -340,347 +334,320 @@ export function IntelligenceWorkspace({
       : [
           `What caused ${currentCompany?.companyName ?? "this company"}'s lowest estimated balance, and which reference triggered it?`,
           `Which outgoing transfers exceeded ${currentCompany?.companyName ?? "the company"}'s large-transfer limit?`,
-          `Which counterparties account for the largest share of outflows?`,
+          "Which counterparties account for the largest share of outflows?",
           "Summarize the cash flow trend and any excluded failed debit attempts.",
         ];
 
   return (
     <div className="space-y-6">
-      {/* Scope & Mode Selector */}
-      <section className="bg-surface-card border border-border-subtle rounded-lg p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-            Scope
-          </span>
-          <div className="inline-flex rounded-md border border-border-subtle bg-surface-subtle p-0.5">
-            {canViewPortfolio && (
+      {/* Unified Tab + Scope Control Bar */}
+      <div className="border-b border-border-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-6">
+          {(
+            [
+              { key: "brief", label: "Brief" },
+              { key: "qa", label: "Transaction Q&A" },
+            ] as const
+          ).map((tab) => {
+            const active = activeTab === tab.key;
+            return (
               <button
+                key={tab.key}
                 type="button"
-                onClick={() => setScope("portfolio")}
-                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
-                  scope === "portfolio"
-                    ? "bg-surface-card text-ink-primary border border-border-subtle"
-                    : "text-ink-secondary hover:text-ink-primary"
+                onClick={() => setActiveTab(tab.key)}
+                className={`relative pb-3 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  active ? "text-brand-primary" : "text-ink-muted hover:text-ink-primary"
                 }`}
               >
-                Full Portfolio
+                {tab.label}
+                {active && (
+                  <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-brand-primary rounded-full" />
+                )}
               </button>
-            )}
-            {uniqueCompanies.map((company) => (
-              <button
-                key={company.companySlug}
-                type="button"
-                onClick={() => {
-                  setScope("company");
-                  setCompanySlug(company.companySlug);
-                }}
-                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
-                  scope === "company" && companySlug === company.companySlug
-                    ? "bg-surface-card text-ink-primary border border-border-subtle"
-                    : "text-ink-secondary hover:text-ink-primary"
-                }`}
-              >
-                {company.companyName}
-              </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
 
-        <div className="inline-flex rounded-md border border-border-subtle bg-surface-subtle p-0.5 self-start lg:self-auto">
-          <button
-            type="button"
-            onClick={() => setActiveTab("brief")}
-            className={`px-3.5 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
-              activeTab === "brief"
-                ? "bg-brand-primary text-white"
-                : "text-ink-secondary hover:text-ink-primary"
-            }`}
-          >
-            Financial Brief
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("qa")}
-            className={`px-3.5 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
-              activeTab === "qa"
-                ? "bg-brand-primary text-white"
-                : "text-ink-secondary hover:text-ink-primary"
-            }`}
-          >
-            Transaction Q&A
-          </button>
+        <div className="inline-flex rounded-lg bg-surface-subtle p-1 self-start sm:self-auto mb-2">
+          {canViewPortfolio && (
+            <button
+              type="button"
+              onClick={() => setScope("portfolio")}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer whitespace-nowrap ${
+                scope === "portfolio"
+                  ? "bg-white text-ink-primary shadow-[0_1px_2px_rgba(11,21,39,0.06)]"
+                  : "text-ink-secondary hover:text-ink-primary"
+              }`}
+            >
+              Full Portfolio
+            </button>
+          )}
+          {uniqueCompanies.map((company) => (
+            <button
+              key={company.companySlug}
+              type="button"
+              onClick={() => {
+                setScope("company");
+                setCompanySlug(company.companySlug);
+              }}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer whitespace-nowrap ${
+                scope === "company" && companySlug === company.companySlug
+                  ? "bg-white text-ink-primary shadow-[0_1px_2px_rgba(11,21,39,0.06)]"
+                  : "text-ink-secondary hover:text-ink-primary"
+              }`}
+            >
+              {company.companyName}
+            </button>
+          ))}
         </div>
-      </section>
+      </div>
 
       {!aiConfigured && (
-        <div className="p-4 rounded-md border border-status-warning-border bg-status-warning-bg text-sm text-status-warning flex items-start gap-2.5">
-          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.75} />
+        <div className="p-4 rounded-xl bg-status-warning-bg text-sm text-status-warning flex items-start gap-2.5">
+          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
           <p>
-            No server-side AI provider key is configured yet. Add GEMINI_API_KEY (or
-            GROQ_API_KEY) to enable live financial briefs and natural-language Q&A.
+            Add GEMINI_API_KEY (or GROQ_API_KEY) on the server to enable brief generation
+            and Q&A.
           </p>
         </div>
       )}
 
       {activeTab === "brief" ? (
         <div className="space-y-5">
-          <div className="bg-surface-card border border-border-subtle rounded-lg p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h2 className="text-base font-semibold text-ink-primary">{scopeTitle}</h2>
-              <p className="mt-0.5 text-xs text-ink-secondary">
-                Generated from verified PostgreSQL ledger totals, risk alerts, and posted
-                transactions. All cited references are validated server-side.
-              </p>
+              <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink-primary">
+                {scopeTitle}
+              </h2>
+              {briefData && (
+                <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
+                  Updated {formatWatDateTime(briefData.generatedAt)} WAT ·{" "}
+                  {briefData.grounding.verifiedRefsCount} cited references
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
               {briefData && (
                 <button
                   type="button"
                   onClick={handleExportMarkdown}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border border-border-subtle bg-surface-card text-ink-primary hover:bg-surface-subtle transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  <span>Export Markdown</span>
+                  <Download className="h-3.5 w-3.5" strokeWidth={1.65} />
+                  <span>Export .md</span>
                 </button>
               )}
               <button
                 type="button"
                 disabled={generatingBrief || loadingBrief}
                 onClick={() => void handleGenerateBrief(Boolean(briefData))}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${generatingBrief ? "animate-spin" : ""}`}
-                  strokeWidth={1.75}
+                  strokeWidth={1.65}
                 />
                 <span>
                   {generatingBrief
                     ? "Generating..."
                     : briefData
-                      ? "Refresh Brief"
-                      : "Generate Brief"}
+                      ? "Refresh brief"
+                      : "Generate brief"}
                 </span>
               </button>
             </div>
           </div>
 
           {briefError && (
-            <div className="p-4 rounded-md border border-status-critical-border bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
-              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.75} />
+            <div className="p-4 rounded-xl bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
+              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
               <p>{briefError}</p>
             </div>
           )}
 
           {loadingBrief ? (
-            <div className="bg-surface-card border border-border-subtle rounded-lg p-10 text-center text-sm text-ink-muted">
-              Checking cached brief for current ledger snapshot...
+            <div className="bg-white border border-border-subtle rounded-xl p-10 text-center text-sm text-ink-muted">
+              Loading brief...
             </div>
           ) : !briefData ? (
-            <div className="bg-surface-card border border-border-subtle rounded-lg p-10 text-center">
+            <div className="bg-white border border-border-subtle rounded-xl p-10 text-center">
               <p className="text-sm font-medium text-ink-primary">
-                No brief generated for the current dataset yet.
+                No brief for this snapshot yet.
               </p>
-              <p className="mt-1 text-xs text-ink-secondary">
-                Select Generate Brief to synthesize verified liquidity positions, cash flow
-                drivers, risk explanations, and monitoring recommendations.
+              <p className="mt-1 text-xs text-ink-muted">
+                Generate a brief to review summary metrics, risks, and actions.
               </p>
             </div>
           ) : (
-            <div className="space-y-5">
-              {/* Executive Summary & Liquidity Health */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                <section className="lg:col-span-2 bg-surface-card border border-border-subtle rounded-lg p-5">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                    Executive Summary
-                  </h3>
-                  <p className="mt-2.5 text-sm text-ink-primary leading-relaxed">
-                    {briefData.brief.executiveSummary}
-                  </p>
-                </section>
-
-                <section className="bg-surface-card border border-border-subtle rounded-lg p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                      Liquidity Health
-                    </h3>
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded border text-xs font-medium ${LIQUIDITY_STYLES[briefData.brief.liquidityAssessment.statusLabel]}`}
-                    >
-                      {briefData.brief.liquidityAssessment.statusLabel}
-                    </span>
-                  </div>
-                  <p className="mt-2.5 text-sm text-ink-primary leading-relaxed">
-                    {briefData.brief.liquidityAssessment.narrative}
-                  </p>
-                  <CitationChips
-                    refs={briefData.brief.liquidityAssessment.citedRefs}
-                    refToEmailId={briefData.grounding.refToEmailId}
-                    onSelectEmail={setSelectedEmailId}
-                  />
-                </section>
-              </div>
-
-              {/* Cash Flow Trend Interpretation */}
-              <section className="bg-surface-card border border-border-subtle rounded-lg p-5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                  Cash Flow Trend Interpretation
-                </h3>
-                <p className="mt-2 text-sm text-ink-primary leading-relaxed">
-                  {briefData.brief.cashFlowTrendInterpretation.narrative}
-                </p>
-                <div className="mt-4 divide-y divide-border-subtle border-t border-border-subtle">
-                  {briefData.brief.cashFlowTrendInterpretation.keyDrivers.map(
-                    (driver, idx) => (
-                      <div key={driver.title} className="py-3.5">
-                        <p className="text-sm font-medium text-ink-primary tabular-nums">
-                          {idx + 1}. {driver.title}
-                        </p>
-                        <p className="mt-1 text-sm text-ink-secondary leading-relaxed">
-                          {driver.detail}
-                        </p>
-                        <CitationChips
-                          refs={driver.citedRefs}
-                          refToEmailId={briefData.grounding.refToEmailId}
-                          onSelectEmail={setSelectedEmailId}
-                        />
-                      </div>
-                    )
-                  )}
-                </div>
-              </section>
-
-              {/* Unusual Activities & Risks */}
-              <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
-                <div className="px-5 py-4 border-b border-border-subtle">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                    Unusual Activities & Emerging Risks (
-                    {briefData.brief.unusualActivitiesAndRisks.length})
-                  </h3>
-                </div>
-                <div className="divide-y divide-border-subtle">
-                  {briefData.brief.unusualActivitiesAndRisks.map((risk) => (
-                    <div key={risk.title} className="px-5 py-4">
-                      <div className="flex items-center gap-2">
-                        <SeverityBadge severity={risk.severity} />
-                        <p className="text-sm font-medium text-ink-primary">
-                          {risk.title}
-                        </p>
-                      </div>
-                      <p className="mt-1.5 text-sm text-ink-secondary leading-relaxed">
-                        {risk.commercialImpact}
+            <article className="bg-white border border-border-subtle rounded-xl overflow-hidden divide-y divide-border-subtle">
+              {/* 01 Executive Summary & Liquidity */}
+              <section className="p-6 sm:p-7">
+                <div className="flex items-start gap-3.5">
+                  <span className="font-mono text-xs text-ink-muted pt-0.5 shrink-0">
+                    01
+                  </span>
+                  <div className="flex-1 min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div className="lg:col-span-7">
+                      <h3 className="text-[14px] font-semibold text-ink-primary">
+                        Executive summary
+                      </h3>
+                      <p className="mt-2 text-[14px] text-ink-secondary leading-relaxed">
+                        {briefData.brief.executiveSummary}
                       </p>
-                      <CitationChips
-                        refs={risk.citedRefs}
+                    </div>
+                    <div className="lg:col-span-5 rounded-xl bg-surface-subtle/80 p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-ink-muted">
+                          Liquidity assessment
+                        </span>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ${LIQUIDITY_STYLES[briefData.brief.liquidityAssessment.statusLabel]}`}
+                        >
+                          {briefData.brief.liquidityAssessment.statusLabel}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-[13px] text-ink-primary leading-relaxed">
+                        {briefData.brief.liquidityAssessment.narrative}
+                      </p>
+                      <ReferenceLinks
+                        refs={briefData.brief.liquidityAssessment.citedRefs}
                         refToEmailId={briefData.grounding.refToEmailId}
                         onSelectEmail={setSelectedEmailId}
                       />
                     </div>
-                  ))}
+                  </div>
                 </div>
               </section>
 
-              {/* Actionable Recommendations */}
-              <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
-                <div className="px-5 py-4 border-b border-border-subtle">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                    Actionable Recommendations for Monitoring Officers
-                  </h3>
+              {/* 02 Cash Flow Drivers */}
+              <section className="p-6 sm:p-7">
+                <div className="flex items-start gap-3.5">
+                  <span className="font-mono text-xs text-ink-muted pt-0.5 shrink-0">
+                    02
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-[14px] font-semibold text-ink-primary">
+                      Cash flow drivers
+                    </h3>
+                    <p className="mt-2 text-[14px] text-ink-secondary leading-relaxed">
+                      {briefData.brief.cashFlowTrendInterpretation.narrative}
+                    </p>
+                    <div className="mt-4 divide-y divide-border-subtle border-t border-border-subtle">
+                      {briefData.brief.cashFlowTrendInterpretation.keyDrivers.map(
+                        (driver, idx) => (
+                          <div key={driver.title} className="py-3.5">
+                            <p className="text-[13px] font-semibold text-ink-primary tabular-nums">
+                              {idx + 1}. {driver.title}
+                            </p>
+                            <p className="mt-1 text-[13px] text-ink-secondary leading-relaxed">
+                              {driver.detail}
+                            </p>
+                            <ReferenceLinks
+                              refs={driver.citedRefs}
+                              refToEmailId={briefData.grounding.refToEmailId}
+                              onSelectEmail={setSelectedEmailId}
+                            />
+                          </div>
+                        )
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <div className="divide-y divide-border-subtle">
-                  {briefData.brief.actionableRecommendations.map((rec) => {
-                    const style = PRIORITY_STYLES[rec.priority];
-                    return (
-                      <div key={rec.action} className="px-5 py-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded border text-xs font-medium ${style.cls}`}
-                          >
-                            {style.label}
-                          </span>
-                          <p className="text-sm font-medium text-ink-primary">
-                            {rec.action}
+              </section>
+
+              {/* 03 Unusual Activity & Risk Signals */}
+              <section className="p-6 sm:p-7">
+                <div className="flex items-start gap-3.5">
+                  <span className="font-mono text-xs text-ink-muted pt-0.5 shrink-0">
+                    03
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-[14px] font-semibold text-ink-primary">
+                      Unusual activity and risk signals
+                    </h3>
+                    <div className="mt-3 divide-y divide-border-subtle">
+                      {briefData.brief.unusualActivitiesAndRisks.map((risk) => (
+                        <div key={risk.title} className="py-3.5 first:pt-1">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <SeverityBadge severity={risk.severity} variant="dot" />
+                            <p className="text-[13px] font-semibold text-ink-primary">
+                              {risk.title}
+                            </p>
+                          </div>
+                          <p className="mt-1 text-[13px] text-ink-secondary leading-relaxed">
+                            {risk.commercialImpact}
                           </p>
+                          <ReferenceLinks
+                            refs={risk.citedRefs}
+                            refToEmailId={briefData.grounding.refToEmailId}
+                            onSelectEmail={setSelectedEmailId}
+                          />
                         </div>
-                        <p className="mt-1.5 text-sm text-ink-secondary leading-relaxed">
-                          {rec.rationale}
-                        </p>
-                        <CitationChips
-                          refs={rec.citedRefs}
-                          refToEmailId={briefData.grounding.refToEmailId}
-                          onSelectEmail={setSelectedEmailId}
-                        />
-                      </div>
-                    );
-                  })}
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </section>
 
-              {/* Grounding Audit Footer */}
-              <section className="bg-surface-subtle border border-border-subtle rounded-lg p-4 text-xs text-ink-secondary space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-ink-primary">
-                    {briefData.grounding.grounded ? (
-                      <CheckCircle2
-                        className="h-4 w-4 text-status-healthy"
-                        strokeWidth={1.75}
-                      />
-                    ) : (
-                      <AlertCircle
-                        className="h-4 w-4 text-status-warning"
-                        strokeWidth={1.75}
-                      />
-                    )}
-                    <span>
-                      Verified Citations: {briefData.grounding.verifiedRefsCount}{" "}
-                      matched database records
-                      {briefData.grounding.unverifiedRefsRemoved.length > 0
-                        ? ` (${briefData.grounding.unverifiedRefsRemoved.length} unverified references stripped)`
-                        : ""}
-                    </span>
+              {/* 04 Recommended Actions */}
+              <section className="p-6 sm:p-7">
+                <div className="flex items-start gap-3.5">
+                  <span className="font-mono text-xs text-ink-muted pt-0.5 shrink-0">
+                    04
                   </span>
-                  <span className="font-mono text-[11px] text-ink-muted tabular-nums">
-                    {briefData.modelName} | {briefData.cached ? "Cached" : "Fresh"} |{" "}
-                    {formatWatDateTime(briefData.generatedAt)} WAT
-                  </span>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-[14px] font-semibold text-ink-primary">
+                      Recommended actions
+                    </h3>
+                    <div className="mt-3 divide-y divide-border-subtle">
+                      {briefData.brief.actionableRecommendations.map((rec) => {
+                        const style = PRIORITY_STYLES[rec.priority];
+                        return (
+                          <div key={rec.action} className="py-3.5 first:pt-1">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ${style.cls}`}
+                              >
+                                {style.label}
+                              </span>
+                              <p className="text-[13px] font-semibold text-ink-primary">
+                                {rec.action}
+                              </p>
+                            </div>
+                            <p className="mt-1 text-[13px] text-ink-secondary leading-relaxed">
+                              {rec.rationale}
+                            </p>
+                            <ReferenceLinks
+                              refs={rec.citedRefs}
+                              refToEmailId={briefData.grounding.refToEmailId}
+                              onSelectEmail={setSelectedEmailId}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-                <p className="text-ink-muted leading-relaxed">
-                  {briefData.brief.dataLimitationsNote}
-                </p>
               </section>
-            </div>
+
+              {/* Footer */}
+              <footer className="bg-surface-sidebar px-6 py-4 text-xs text-ink-muted space-y-1.5">
+                <p className="leading-relaxed">{briefData.brief.dataLimitationsNote}</p>
+                <p className="font-mono text-[11px] tabular-nums">
+                  {briefData.grounding.verifiedRefsCount} references verified against ledger
+                  {briefData.grounding.unverifiedRefsRemoved.length > 0
+                    ? ` (${briefData.grounding.unverifiedRefsRemoved.length} stripped)`
+                    : ""}{" "}
+                  · {briefData.modelName} · {briefData.cached ? "Cached" : "Fresh"}
+                </p>
+              </footer>
+            </article>
           )}
         </div>
       ) : (
-        <div className="space-y-5">
-          {/* Q&A Form */}
-          <section className="bg-surface-card border border-border-subtle rounded-lg p-5 space-y-4">
-            <div>
-              <h2 className="text-base font-semibold text-ink-primary">
-                Natural-Language Transaction Q&A
-              </h2>
-              <p className="mt-0.5 text-xs text-ink-secondary">
-                Ask plain-English questions scoped to{" "}
-                {scope === "portfolio"
-                  ? "the full authorized portfolio"
-                  : currentCompany?.companyName ?? "the selected company"}
-                . Answers cite verified references and decline out-of-range queries.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {suggestedQuestions.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  disabled={askingQa}
-                  onClick={() => void submitQuestion(prompt)}
-                  className="text-left text-xs px-3 py-1.5 rounded-md border border-border-subtle bg-surface-subtle text-ink-secondary hover:border-brand-primary hover:text-ink-primary transition-colors cursor-pointer"
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
-
+        <div className="space-y-6">
+          {/* Q&A Composer */}
+          <section className="bg-white border border-border-subtle rounded-xl p-6 space-y-4">
             <form onSubmit={handleQaSubmit} className="flex flex-col sm:flex-row gap-2.5">
               <input
                 type="text"
@@ -689,22 +656,36 @@ export function IntelligenceWorkspace({
                 maxLength={600}
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder="Ask about balances, counterparties, risk events, or specific dates..."
-                className="flex-1 px-3.5 py-2.5 text-sm rounded-md border border-border-subtle bg-surface-card text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary"
+                placeholder={`Ask about ${scope === "portfolio" ? "portfolio" : currentCompany?.companyName ?? "company"} balances, transfers, or dates...`}
+                className="flex-1 px-3.5 py-2.5 text-sm rounded-lg border border-border-strong/80 bg-white text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
               />
               <button
                 type="submit"
                 disabled={askingQa || question.trim().length < 3}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-md bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer shrink-0"
               >
-                <Send className="h-4 w-4" strokeWidth={1.75} />
-                <span>{askingQa ? "Analyzing..." : "Ask Question"}</span>
+                <Send className="h-3.5 w-3.5" strokeWidth={1.65} />
+                <span>{askingQa ? "Checking..." : "Ask"}</span>
               </button>
             </form>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {suggestedQuestions.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  disabled={askingQa}
+                  onClick={() => void submitQuestion(prompt)}
+                  className="text-left text-xs px-3.5 py-2.5 rounded-lg bg-surface-subtle/75 hover:bg-surface-subtle text-ink-secondary hover:text-ink-primary transition-colors cursor-pointer leading-snug"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+
             {qaError && (
-              <div className="p-3.5 rounded-md border border-status-critical-border bg-status-critical-bg text-sm text-status-critical flex items-start gap-2">
-                <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.75} />
+              <div className="p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
                 <p>{qaError}</p>
               </div>
             )}
@@ -712,58 +693,55 @@ export function IntelligenceWorkspace({
 
           {/* Q&A Feed */}
           {qaHistory.length === 0 ? (
-            <div className="bg-surface-card border border-border-subtle rounded-lg p-8 text-center text-sm text-ink-muted">
-              Ask a question above or select one of the suggested queries to begin.
+            <div className="py-10 text-center text-sm text-ink-muted">
+              Enter a question or pick a prompt above.
             </div>
           ) : (
             <div className="space-y-4">
               {qaHistory.map((entry) => (
                 <article
                   key={entry.id}
-                  className="bg-surface-card border border-border-subtle rounded-lg p-5 space-y-4"
+                  className="bg-white border border-border-subtle rounded-xl p-6 space-y-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border-subtle">
-                    <p className="text-sm font-semibold text-ink-primary">
+                    <p className="text-[14px] font-semibold text-ink-primary">
                       {entry.question}
                     </p>
-                    <span className="text-xs font-mono text-ink-muted">
-                      {entry.scopeLabel}
-                    </span>
+                    <span className="text-xs text-ink-muted">{entry.scopeLabel}</span>
                   </div>
 
                   {entry.response.qa.insufficientData && (
-                    <div className="p-3 rounded-md border border-status-warning-border bg-status-warning-bg text-xs text-status-warning flex items-start gap-2">
+                    <div className="p-3 rounded-lg bg-status-warning-bg text-xs text-status-warning flex items-start gap-2">
                       <AlertCircle
                         className="h-4 w-4 shrink-0 mt-0.5"
-                        strokeWidth={1.75}
+                        strokeWidth={1.65}
                       />
                       <span>
-                        Insufficient data in the current ledger to fully answer this
-                        question. See available period details below.
+                        Insufficient ledger data to fully answer this question.
                       </span>
                     </div>
                   )}
 
-                  <p className="text-sm text-ink-primary leading-relaxed whitespace-pre-line">
+                  <p className="text-[14px] text-ink-primary leading-relaxed whitespace-pre-line">
                     {entry.response.qa.answer}
                   </p>
 
                   {entry.response.qa.caveats && (
-                    <p className="text-xs text-ink-secondary bg-surface-subtle border border-border-subtle rounded px-3 py-2">
-                      Note: {entry.response.qa.caveats}
+                    <p className="text-xs text-ink-secondary bg-surface-subtle rounded-lg px-3.5 py-2.5">
+                      {entry.response.qa.caveats}
                     </p>
                   )}
 
                   {entry.response.qa.supportingEvidence.length > 0 && (
-                    <div className="overflow-x-auto border border-border-subtle rounded-md">
+                    <div className="overflow-x-auto border-t border-border-subtle pt-2">
                       <table className="w-full text-xs">
-                        <thead className="bg-surface-subtle uppercase tracking-wider text-ink-secondary">
-                          <tr>
-                            <th className="px-3 py-2 text-left font-medium">Ref</th>
-                            <th className="px-3 py-2 text-left font-medium">Date (WAT)</th>
-                            <th className="px-3 py-2 text-left font-medium">Company</th>
-                            <th className="px-3 py-2 text-right font-medium">Amount</th>
-                            <th className="px-3 py-2 text-left font-medium">Relevance</th>
+                        <thead>
+                          <tr className="border-b border-border-subtle text-ink-muted">
+                            <th className="py-2 pr-3 text-left font-medium">Reference</th>
+                            <th className="py-2 pr-3 text-left font-medium">Date (WAT)</th>
+                            <th className="py-2 pr-3 text-left font-medium">Company</th>
+                            <th className="py-2 pr-3 text-right font-medium">Amount</th>
+                            <th className="py-2 text-left font-medium">Relevance</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border-subtle tabular-nums">
@@ -771,12 +749,12 @@ export function IntelligenceWorkspace({
                             const emailId = entry.response.grounding.refToEmailId[item.ref];
                             return (
                               <tr key={`${entry.id}-${item.ref}`}>
-                                <td className="px-3 py-2 font-mono whitespace-nowrap">
+                                <td className="py-2 pr-3 font-mono whitespace-nowrap">
                                   {emailId ? (
                                     <button
                                       type="button"
                                       onClick={() => setSelectedEmailId(emailId)}
-                                      className="text-brand-primary hover:underline cursor-pointer"
+                                      className="text-brand-accent hover:underline cursor-pointer"
                                     >
                                       {item.ref}
                                     </button>
@@ -784,16 +762,16 @@ export function IntelligenceWorkspace({
                                     item.ref
                                   )}
                                 </td>
-                                <td className="px-3 py-2 text-ink-secondary whitespace-nowrap">
+                                <td className="py-2 pr-3 text-ink-secondary whitespace-nowrap">
                                   {item.dateWat}
                                 </td>
-                                <td className="px-3 py-2 text-ink-primary whitespace-nowrap">
+                                <td className="py-2 pr-3 text-ink-primary whitespace-nowrap">
                                   {item.company}
                                 </td>
-                                <td className="px-3 py-2 text-right font-medium text-ink-primary whitespace-nowrap">
+                                <td className="py-2 pr-3 text-right font-medium text-ink-primary whitespace-nowrap">
                                   {item.amountNgn}
                                 </td>
-                                <td className="px-3 py-2 text-ink-secondary">
+                                <td className="py-2 text-ink-secondary">
                                   {item.relevance}
                                 </td>
                               </tr>
@@ -804,31 +782,14 @@ export function IntelligenceWorkspace({
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
-                    <span className="inline-flex items-center gap-1">
-                      {entry.response.grounding.grounded ? (
-                        <CheckCircle2
-                          className="h-3.5 w-3.5 text-status-healthy"
-                          strokeWidth={1.75}
-                        />
-                      ) : (
-                        <AlertCircle
-                          className="h-3.5 w-3.5 text-status-warning"
-                          strokeWidth={1.75}
-                        />
-                      )}
-                      <span>
-                        {entry.response.grounding.verifiedRefsCount} verified citations
-                        {entry.response.grounding.unverifiedRefsRemoved.length > 0
-                          ? ` (${entry.response.grounding.unverifiedRefsRemoved.length} unverified stripped)`
-                          : ""}
-                      </span>
-                    </span>
-                    <span className="font-mono tabular-nums">
-                      {entry.response.modelName} |{" "}
-                      {formatWatDateTime(entry.response.generatedAt)} WAT
-                    </span>
-                  </div>
+                  <p className="text-[11px] font-mono text-ink-muted tabular-nums">
+                    {entry.response.grounding.verifiedRefsCount} references verified
+                    {entry.response.grounding.unverifiedRefsRemoved.length > 0
+                      ? ` (${entry.response.grounding.unverifiedRefsRemoved.length} stripped)`
+                      : ""}{" "}
+                    · {entry.response.modelName} ·{" "}
+                    {formatWatDateTime(entry.response.generatedAt)} WAT
+                  </p>
                 </article>
               ))}
             </div>
@@ -839,9 +800,9 @@ export function IntelligenceWorkspace({
               Return to{" "}
               <Link
                 href={`/companies/${currentCompany.companySlug}`}
-                className="text-brand-primary hover:underline"
+                className="text-brand-accent hover:underline"
               >
-                {currentCompany.companyName} financial profile
+                {currentCompany.companyName}
               </Link>
               .
             </p>

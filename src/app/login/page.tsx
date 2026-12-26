@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -55,35 +55,55 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface-canvas px-4">
-      <div className="w-full max-w-md bg-surface-card border border-border-subtle rounded-lg p-8">
-        <div className="flex items-center gap-2 text-brand-primary">
-          <Lock className="h-4 w-4" strokeWidth={1.75} />
-          <span className="text-xs font-semibold uppercase tracking-[0.12em]">
+    <div className="min-h-screen flex items-center justify-center bg-surface-sidebar px-4 py-12">
+      <div className="w-full max-w-[400px] bg-white border border-border-subtle rounded-2xl p-8 shadow-[0_1px_3px_rgba(11,21,39,0.04)]">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-brand-primary shrink-0">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 14 14"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                d="M2.5 11L6.25 3H7.75L11.5 11"
+                stroke="white"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M4.2 8.2H9.8"
+                stroke="white"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
+          <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink-primary">
             Ark Capital
           </span>
         </div>
 
-        <h1 className="mt-3 text-xl font-semibold text-ink-primary">
-          Monitoring Officer Sign In
+        <h1 className="mt-6 text-[22px] font-semibold tracking-[-0.025em] text-ink-primary">
+          Sign in
         </h1>
-        <p className="mt-1.5 text-sm text-ink-secondary">
-          Access portfolio liquidity positions, transaction registers, and ingestion audit logs.
+        <p className="mt-1 text-sm text-ink-muted">
+          Portfolio monitoring and risk workspace.
         </p>
 
         {!configured && (
-          <div className="mt-5 p-3.5 rounded-md border border-status-warning-border bg-status-warning-bg text-sm text-status-warning flex items-start gap-2.5">
-            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.75} />
-            <p>
-              Database connection variables are not configured in this environment yet.
-              Authentication becomes active once Supabase credentials are added.
-            </p>
+          <div className="mt-5 p-3.5 rounded-lg bg-status-warning-bg text-sm text-status-warning flex items-start gap-2.5">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
+            <p>Database credentials are not configured in this environment.</p>
           </div>
         )}
 
         {error && (
-          <div className="mt-5 p-3.5 rounded-md border border-status-critical-border bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
-            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.75} />
+          <div className="mt-5 p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
             <p>{error}</p>
           </div>
         )}
@@ -92,9 +112,9 @@ export default function LoginPage() {
           <div>
             <label
               htmlFor="email"
-              className="block text-xs font-medium uppercase tracking-wider text-ink-secondary"
+              className="block text-xs font-medium text-ink-secondary"
             >
-              Work Email
+              Work email
             </label>
             <input
               id="email"
@@ -104,14 +124,14 @@ export default function LoginPage() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="officer@arkcapital.example"
-              className="mt-1.5 w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary"
+              className="mt-1.5 w-full px-3.5 py-2.5 text-sm rounded-lg border border-border-strong/80 bg-white text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10 transition-shadow"
             />
           </div>
 
           <div>
             <label
               htmlFor="password"
-              className="block text-xs font-medium uppercase tracking-wider text-ink-secondary"
+              className="block text-xs font-medium text-ink-secondary"
             >
               Password
             </label>
@@ -123,14 +143,14 @@ export default function LoginPage() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Enter password"
-              className="mt-1.5 w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary"
+              className="mt-1.5 w-full px-3.5 py-2.5 text-sm rounded-lg border border-border-strong/80 bg-white text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10 transition-shadow"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 px-4 text-sm font-medium rounded-md bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer"
+            className="w-full py-2.5 px-4 text-sm font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer"
           >
             {loading ? "Signing in..." : "Sign in"}
           </button>

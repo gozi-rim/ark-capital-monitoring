@@ -30,6 +30,10 @@ export function formatWatShortDate(dateStr: string): string {
   }).format(parsed);
 }
 
+export function cleanDisplayText(text: string): string {
+  return text.replace(/\s*\u2014\s*/g, ": ");
+}
+
 export const RISK_RULE_LABELS: Record<RiskRuleType, string> = {
   low_liquidity: "Low Liquidity",
   large_outgoing_transfer: "Large Outgoing Transfer",

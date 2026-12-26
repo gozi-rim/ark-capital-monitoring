@@ -3,6 +3,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import {
   getAuthenticatedContext,
   loadScopedCompanyOptions,
+  loadShellNavData,
 } from "@/lib/finance/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -15,23 +16,29 @@ export default async function IntelligencePage({
 }) {
   const { company } = await searchParams;
   const configured = isSupabaseConfigured();
-  const auth = configured ? await getAuthenticatedContext() : null;
-  const options = configured ? await loadScopedCompanyOptions() : [];
+  const [auth, options, navData] = configured
+    ? await Promise.all([
+        getAuthenticatedContext(),
+        loadScopedCompanyOptions(),
+        loadShellNavData(),
+      ])
+    : [null, [], undefined];
 
   const initialScope = company ? "company" : "portfolio";
 
   return (
-    <AppShell userEmail={auth?.email ?? null} supabaseConfigured={configured}>
+    <AppShell
+      userEmail={auth?.email ?? null}
+      userFullName={auth?.fullName ?? null}
+      supabaseConfigured={configured}
+      navData={navData}
+    >
       <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-primary">
-          Financial Intelligence
-        </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink-primary">
-          Grounded Briefs & Transaction Q&A
+        <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-ink-primary">
+          Intelligence
         </h1>
-        <p className="mt-1 text-sm text-ink-secondary">
-          Generate explainable commentary, risk interpretations, and answers backed by
-          verified transaction references and deterministic ledger math.
+        <p className="mt-1 text-sm text-ink-muted">
+          Ledger-backed portfolio briefs and transaction Q&A.
         </p>
       </div>
       <IntelligenceWorkspace

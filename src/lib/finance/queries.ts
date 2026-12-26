@@ -17,7 +17,14 @@ import type {
 export interface AuthenticatedContext {
   userId: string;
   email: string;
+  fullName: string;
   role: UserRole;
+}
+
+export interface ShellNavData {
+  companies: Array<{ name: string; slug: string }>;
+  openAlertsCount: number;
+  highAlertsCount: number;
 }
 
 export interface AlertWithDetails {
@@ -56,17 +63,39 @@ export async function getAuthenticatedContext(): Promise<AuthenticatedContext | 
 
   const { data: profile } = await supabase
     .from("user_profiles")
-    .select("role")
+    .select("full_name, role")
     .eq("id", user.id)
     .maybeSingle();
 
   const role: UserRole =
     profile?.role === "company_analyst" ? "company_analyst" : "monitoring_officer";
+  const rawName = typeof profile?.full_name === "string" ? profile.full_name.trim() : "";
+  const fullName =
+    rawName || (role === "company_analyst" ? "Company Analyst" : "Monitoring Officer");
 
   return {
     userId: user.id,
     email: user.email ?? "",
+    fullName,
     role,
+  };
+}
+
+export async function loadShellNavData(): Promise<ShellNavData> {
+  const supabase = await createServerSupabaseClient();
+  const [{ data: companyRows }, { data: openAlertRows }] = await Promise.all([
+    supabase.from("companies").select("name, slug").order("name", { ascending: true }),
+    supabase.from("risk_alerts").select("severity").eq("status", "open"),
+  ]);
+
+  const openAlerts = openAlertRows ?? [];
+  return {
+    companies: (companyRows ?? []).map((row) => ({
+      name: row.name as string,
+      slug: row.slug as string,
+    })),
+    openAlertsCount: openAlerts.length,
+    highAlertsCount: openAlerts.filter((row) => row.severity === "high").length,
   };
 }
 

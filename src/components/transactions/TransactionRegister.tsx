@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, ChevronLeft, ChevronRight, RotateCcw, Search } from "lucide-react";
+import { MoneyAmount } from "@/components/shared/MoneyAmount";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import { TxTypeBadge } from "@/components/shared/StatusBadge";
 import { formatWatDateTime } from "@/lib/format/display";
@@ -124,41 +125,34 @@ export function TransactionRegister({
   }
 
   return (
-    <div className="space-y-5">
-      {/* Filter Bar */}
-      <section className="bg-surface-card border border-border-subtle rounded-lg p-5 space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          <div className="lg:col-span-2">
-            <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-muted mb-1">
-              Keyword Search
-            </label>
-            <div className="relative">
-              <Search
-                className="h-4 w-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2"
-                strokeWidth={1.75}
-              />
-              <input
-                type="text"
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Reference, counterparty, narration..."
-                className="w-full pl-9 pr-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary"
-              />
-            </div>
+    <div className="space-y-6">
+      {/* Flat Filter Toolbar */}
+      <section className="space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
+          <div className="relative flex-1 min-w-0">
+            <Search
+              className="h-4 w-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2"
+              strokeWidth={1.65}
+            />
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Search reference, counterparty, narration..."
+              className="w-full pl-9 pr-3.5 py-2 text-[13px] rounded-lg border border-border-strong/80 bg-white text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
+            />
           </div>
 
-          <div>
-            <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-muted mb-1">
-              Company
-            </label>
+          <div className="flex flex-wrap items-center gap-2">
             <select
+              aria-label="Company"
               value={company}
               onChange={(e) => {
                 setCompany(e.target.value);
                 setBankAccountId("all");
                 setPage(1);
               }}
-              className="w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card text-ink-primary focus:outline-none focus:border-brand-primary"
+              className="px-3 py-2 text-[13px] rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
             >
               <option value="all">All companies</option>
               {Array.from(
@@ -169,63 +163,44 @@ export function TransactionRegister({
                 </option>
               ))}
             </select>
-          </div>
 
-          <div>
-            <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-muted mb-1">
-              Bank / Account
-            </label>
             <select
+              aria-label="Account"
               value={bankAccountId}
               onChange={(e) => {
                 setBankAccountId(e.target.value);
                 setPage(1);
               }}
-              className="w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card text-ink-primary focus:outline-none focus:border-brand-primary"
+              className="px-3 py-2 text-[13px] rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
             >
               <option value="all">All accounts</option>
               {companyOptions
                 .filter((opt) => company === "all" || opt.companySlug === company)
                 .map((opt) => (
                   <option key={opt.bankAccountId} value={opt.bankAccountId}>
-                    {opt.bankName} / {opt.maskedLabel}
+                    {opt.bankName} · {opt.maskedLabel}
                   </option>
                 ))}
             </select>
-          </div>
 
-          <div>
-            <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-muted mb-1">
-              Type
-            </label>
             <select
+              aria-label="Transaction type"
               value={txType}
               onChange={(e) => {
                 setTxType(e.target.value);
                 setPage(1);
               }}
-              className="w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card text-ink-primary focus:outline-none focus:border-brand-primary"
+              className="px-3 py-2 text-[13px] rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
             >
               <option value="all">All types</option>
               <option value="credit">Credit</option>
               <option value="debit">Debit</option>
             </select>
           </div>
-
-          <div className="flex items-end">
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium rounded-md border border-border-subtle text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary transition-colors cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span>Reset</span>
-            </button>
-          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <div className="flex items-center gap-2 text-xs text-ink-secondary">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs text-ink-secondary">
             <span>From (WAT)</span>
             <input
               type="date"
@@ -234,11 +209,9 @@ export function TransactionRegister({
                 setDateFrom(e.target.value);
                 setPage(1);
               }}
-              className="px-2.5 py-1.5 rounded-md border border-border-subtle bg-surface-card text-ink-primary focus:outline-none focus:border-brand-primary"
+              className="px-2.5 py-1.5 rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
             />
-          </div>
-          <div className="flex items-center gap-2 text-xs text-ink-secondary">
-            <span>To (WAT)</span>
+            <span className="ml-1">To</span>
             <input
               type="date"
               value={dateTo}
@@ -246,151 +219,160 @@ export function TransactionRegister({
                 setDateTo(e.target.value);
                 setPage(1);
               }}
-              className="px-2.5 py-1.5 rounded-md border border-border-subtle bg-surface-card text-ink-primary focus:outline-none focus:border-brand-primary"
+              className="px-2.5 py-1.5 rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle transition-colors cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.65} />
+            <span>Reset filters</span>
+          </button>
         </div>
       </section>
 
-      {/* Filtered Totals Strip */}
+      {/* Inline Totals Ribbon */}
       {data && (
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
-          <div className="bg-surface-card border border-border-subtle rounded-md px-4 py-3">
-            <p className="text-[11px] uppercase tracking-wider text-ink-muted">
-              Matching Transactions
-            </p>
-            <p className="mt-0.5 text-lg font-semibold text-ink-primary whitespace-nowrap">
+        <section className="border-y border-border-subtle py-3.5 flex flex-wrap items-center gap-x-8 gap-y-2.5 text-sm tabular-nums">
+          <div className="flex items-baseline gap-2">
+            <span className="text-xs text-ink-muted">Matching</span>
+            <span className="font-semibold text-ink-primary">
               {data.summary.filteredCount}
-            </p>
+            </span>
           </div>
-          <div className="bg-surface-card border border-border-subtle rounded-md px-4 py-3">
-            <p className="text-[11px] uppercase tracking-wider text-ink-muted">
-              Filtered Inflows
-            </p>
-            <p className="mt-0.5 text-lg font-semibold text-status-healthy whitespace-nowrap">
-              {formatNgn(data.summary.filteredInflowsKobo)}
-            </p>
+          <div className="flex items-baseline gap-2">
+            <span className="text-xs text-ink-muted">Inflows</span>
+            <span className="font-semibold text-status-healthy">
+              <MoneyAmount kobo={data.summary.filteredInflowsKobo} />
+            </span>
           </div>
-          <div className="bg-surface-card border border-border-subtle rounded-md px-4 py-3">
-            <p className="text-[11px] uppercase tracking-wider text-ink-muted">
-              Filtered Outflows
-            </p>
-            <p className="mt-0.5 text-lg font-semibold text-ink-primary whitespace-nowrap">
-              {formatNgn(data.summary.filteredOutflowsKobo)}
-            </p>
+          <div className="flex items-baseline gap-2">
+            <span className="text-xs text-ink-muted">Outflows</span>
+            <span className="font-semibold text-ink-primary">
+              <MoneyAmount kobo={data.summary.filteredOutflowsKobo} />
+            </span>
           </div>
-          <div className="bg-surface-card border border-border-subtle rounded-md px-4 py-3">
-            <p className="text-[11px] uppercase tracking-wider text-ink-muted">
-              Filtered Net Cash Flow
-            </p>
-            <p
-              className={`mt-0.5 text-lg font-semibold whitespace-nowrap ${
+          <div className="flex items-baseline gap-2">
+            <span className="text-xs text-ink-muted">Net cash flow</span>
+            <span
+              className={`font-semibold ${
                 data.summary.filteredNetKobo >= 0
                   ? "text-status-healthy"
                   : "text-status-critical"
               }`}
             >
-              {formatNgn(data.summary.filteredNetKobo, { showSign: true })}
-            </p>
+              <MoneyAmount kobo={data.summary.filteredNetKobo} showSign />
+            </span>
           </div>
         </section>
       )}
 
       {error && (
-        <div className="p-3.5 rounded-md border border-status-critical-border bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
-          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.75} />
+        <div className="p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
+          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
           <p>{error}</p>
         </div>
       )}
 
       {/* Register Table */}
-      <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
+      <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-surface-subtle text-xs uppercase tracking-wider text-ink-secondary">
-              <tr>
-                <th className="px-4 py-3 text-left font-medium">Date / Time (WAT)</th>
-                <th className="px-4 py-3 text-left font-medium">Company</th>
-                <th className="px-4 py-3 text-left font-medium">Bank / Acct</th>
-                <th className="px-4 py-3 text-left font-medium">Reference</th>
-                <th className="px-4 py-3 text-left font-medium">Type</th>
-                <th className="px-4 py-3 text-left font-medium">Counterparty / Narration</th>
-                <th className="px-4 py-3 text-right font-medium">Amount</th>
-                <th className="px-4 py-3 text-right font-medium">Est. Balance</th>
-                <th className="px-4 py-3 text-right font-medium">Reported Balance</th>
-                <th className="px-4 py-3 text-right font-medium">Source</th>
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="border-b border-border-subtle text-xs text-ink-muted">
+                <th className="px-3.5 py-3 text-left font-medium whitespace-nowrap">Date (WAT)</th>
+                <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Company</th>
+                <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Ref</th>
+                <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Type</th>
+                <th className="px-3 py-3 text-left font-medium">Counterparty</th>
+                <th className="px-3 py-3 text-right font-medium whitespace-nowrap">Amount</th>
+                <th className="px-3 py-3 text-right font-medium whitespace-nowrap">Est. bal.</th>
+                <th className="px-3 py-3 text-right font-medium whitespace-nowrap">Reported</th>
+                <th className="px-3.5 py-3 text-right font-medium whitespace-nowrap">Source</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border-subtle tabular-nums">
+            <tbody className="divide-y divide-border-subtle">
               {loading ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-ink-muted">
-                    Loading transaction register...
+                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-ink-muted">
+                    Loading transactions...
                   </td>
                 </tr>
               ) : !data || data.items.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-ink-muted">
-                    No posted transactions match the active filters.
+                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-ink-muted">
+                    No transactions match these filters.
                   </td>
                 </tr>
               ) : (
                 data.items.map((tx) => (
-                  <tr key={tx.id} className="hover:bg-surface-subtle/50 transition-colors">
-                    <td className="px-4 py-3 text-xs text-ink-secondary whitespace-nowrap">
+                  <tr key={tx.id} className="hover:bg-surface-hover transition-colors">
+                    <td className="px-3.5 py-2.5 text-xs text-ink-secondary whitespace-nowrap tabular-nums">
                       {formatWatDateTime(tx.transactionTimestampIso)}
                     </td>
-                    <td className="px-4 py-3 text-ink-primary whitespace-nowrap">
-                      {tx.companyName}
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <p className="text-[12.5px] font-medium text-ink-primary">
+                        {tx.companyName}
+                      </p>
+                      <p className="text-[11px] text-ink-muted">
+                        {tx.bankName} · <span className="font-mono">{tx.maskedLabel}</span>
+                      </p>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-ink-secondary whitespace-nowrap">
-                      {tx.bankName} / {tx.maskedLabel}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs font-medium text-ink-primary whitespace-nowrap">
+                    <td className="px-3 py-2.5 font-mono text-xs font-medium text-ink-primary whitespace-nowrap">
                       {tx.reference}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-2.5 whitespace-nowrap">
                       <TxTypeBadge txType={tx.txType} />
                     </td>
-                    <td className="px-4 py-3 max-w-xs">
-                      <p className="text-ink-primary truncate">{tx.counterparty}</p>
-                      <p className="text-xs text-ink-muted truncate">{tx.description}</p>
+                    <td className="px-3 py-2.5 max-w-[190px]">
+                      <p className="text-[12.5px] text-ink-primary truncate">
+                        {tx.counterparty}
+                      </p>
+                      <p className="text-[11px] text-ink-muted truncate">{tx.description}</p>
                     </td>
                     <td
-                      className={`px-4 py-3 text-right font-medium whitespace-nowrap ${
+                      className={`px-3 py-2.5 text-right text-[12.5px] font-semibold whitespace-nowrap ${
                         tx.txType === "credit" ? "text-status-healthy" : "text-ink-primary"
                       }`}
                     >
-                      {tx.txType === "credit" ? "+" : "-"}
-                      {formatNgn(tx.amountKobo)}
+                      <MoneyAmount
+                        kobo={tx.txType === "credit" ? tx.amountKobo : -tx.amountKobo}
+                        showSign
+                      />
                     </td>
-                    <td className="px-4 py-3 text-right text-ink-primary whitespace-nowrap">
-                      {tx.estimatedBalanceAfterKobo !== null
-                        ? formatNgn(tx.estimatedBalanceAfterKobo)
-                        : "N/A"}
+                    <td className="px-3 py-2.5 text-right text-[12.5px] text-ink-primary whitespace-nowrap">
+                      {tx.estimatedBalanceAfterKobo !== null ? (
+                        <MoneyAmount kobo={tx.estimatedBalanceAfterKobo} />
+                      ) : (
+                        <span className="text-xs text-ink-muted">N/A</span>
+                      )}
                     </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
                       {tx.reportedBalanceKobo !== null ? (
                         <div>
-                          <p className="text-ink-primary">
-                            {formatNgn(tx.reportedBalanceKobo)}
+                          <p className="text-[12.5px] text-ink-primary">
+                            <MoneyAmount kobo={tx.reportedBalanceKobo} />
                           </p>
                           {tx.balanceDiscrepancyKobo !== null &&
                             tx.balanceDiscrepancyKobo !== 0 && (
-                              <p className="text-[11px] text-status-critical">
-                                Diff: {formatNgn(tx.balanceDiscrepancyKobo, { showSign: true })}
+                              <p className="text-[11px] text-status-critical tabular-nums">
+                                Diff{" "}
+                                {formatNgn(tx.balanceDiscrepancyKobo, { showSign: true })}
                               </p>
                             )}
                         </div>
                       ) : (
-                        <span className="text-xs text-ink-muted">Not reported</span>
+                        <span className="text-xs text-ink-muted">None</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => setSelectedEmailId(tx.rawEmailId)}
-                        className="text-xs font-medium text-brand-primary hover:underline cursor-pointer"
+                        className="text-xs font-medium text-brand-accent hover:underline cursor-pointer"
                       >
                         Email
                       </button>
@@ -405,17 +387,17 @@ export function TransactionRegister({
         {data && (
           <div className="px-5 py-3.5 border-t border-border-subtle flex items-center justify-between text-xs text-ink-secondary tabular-nums">
             <span>
-              Page {data.pagination.page} of {data.pagination.totalPages} (
-              {data.pagination.totalItems} total rows)
+              Page {data.pagination.page} of {data.pagination.totalPages} ·{" "}
+              {data.pagination.totalItems} rows
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={data.pagination.page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-border-subtle hover:bg-surface-subtle disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border-subtle bg-white hover:bg-surface-subtle disabled:opacity-40 cursor-pointer"
               >
-                <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.65} />
                 <span>Previous</span>
               </button>
               <button
@@ -424,10 +406,10 @@ export function TransactionRegister({
                 onClick={() =>
                   setPage((p) => Math.min(data.pagination.totalPages, p + 1))
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-border-subtle hover:bg-surface-subtle disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border-subtle bg-white hover:bg-surface-subtle disabled:opacity-40 cursor-pointer"
               >
                 <span>Next</span>
-                <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.65} />
               </button>
             </div>
           </div>

@@ -3,6 +3,7 @@ import { TransactionRegister } from "@/components/transactions/TransactionRegist
 import {
   getAuthenticatedContext,
   loadScopedCompanyOptions,
+  loadShellNavData,
 } from "@/lib/finance/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -15,18 +16,27 @@ export default async function TransactionsPage({
 }) {
   const { company } = await searchParams;
   const configured = isSupabaseConfigured();
-  const auth = configured ? await getAuthenticatedContext() : null;
-  const options = configured ? await loadScopedCompanyOptions() : [];
+  const [auth, options, navData] = configured
+    ? await Promise.all([
+        getAuthenticatedContext(),
+        loadScopedCompanyOptions(),
+        loadShellNavData(),
+      ])
+    : [null, [], undefined];
 
   return (
-    <AppShell userEmail={auth?.email ?? null} supabaseConfigured={configured}>
+    <AppShell
+      userEmail={auth?.email ?? null}
+      userFullName={auth?.fullName ?? null}
+      supabaseConfigured={configured}
+      navData={navData}
+    >
       <div className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink-primary">
-          Transaction Register
+        <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-ink-primary">
+          Transactions
         </h1>
-        <p className="mt-1 text-sm text-ink-secondary">
-          Search, filter, and trace posted unique bank transactions back to their original
-          email notifications.
+        <p className="mt-1 text-sm text-ink-muted">
+          Posted bank transactions with source email traceability.
         </p>
       </div>
       <TransactionRegister

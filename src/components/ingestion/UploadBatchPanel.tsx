@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type ChangeEvent, type DragEvent } fr
 import { AlertCircle, CheckCircle2, Upload } from "lucide-react";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import { DispositionBadge } from "@/components/shared/StatusBadge";
-import { formatWatDateTime } from "@/lib/format/display";
+import { cleanDisplayText, formatWatDateTime } from "@/lib/format/display";
 import type { EmailDisposition } from "@/lib/types/database";
 
 interface BatchSummary {
@@ -155,34 +155,16 @@ export function UploadBatchPanel({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {!supabaseConfigured && (
-        <div className="p-4 rounded-md border border-status-warning-border bg-status-warning-bg text-sm text-status-warning flex items-start gap-2.5">
-          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.75} />
-          <div>
-            <p className="font-medium">Database connection pending</p>
-            <p className="mt-1">
-              Configure Supabase environment variables and apply the SQL migrations to
-              enable live uploads and persistent audit storage.
-            </p>
-          </div>
+        <div className="p-4 rounded-xl bg-status-warning-bg text-sm text-status-warning flex items-start gap-2.5">
+          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
+          <p>Configure Supabase environment variables to enable live uploads.</p>
         </div>
       )}
 
-      <section className="bg-surface-card border border-border-subtle rounded-lg p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold text-ink-primary">
-              Upload Notification Export
-            </h2>
-            <p className="mt-1 text-sm text-ink-secondary">
-              Supports raw .csv and .mbox exports from Bank A and Bank B. Duplicates are
-              skipped and balances plus risk alerts recalculate automatically.
-            </p>
-          </div>
-          <span className="text-xs font-mono text-ink-muted">Max size: 10 MB</span>
-        </div>
-
+      {/* Upload Dropzone */}
+      <section className="space-y-4">
         <div
           onDragOver={(event) => {
             event.preventDefault();
@@ -190,21 +172,23 @@ export function UploadBatchPanel({
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
-          className={`mt-5 rounded-md border border-dashed p-8 text-center transition-colors ${
+          className={`rounded-xl border border-dashed px-6 py-10 text-center transition-colors ${
             dragging
-              ? "border-brand-primary bg-brand-primary-soft"
-              : "border-border-strong bg-surface-subtle/60"
+              ? "border-brand-primary bg-brand-primary-soft/50"
+              : "border-border-strong bg-surface-sidebar hover:border-brand-primary/60 hover:bg-brand-primary-soft/20"
           }`}
         >
-          <Upload className="h-6 w-6 mx-auto text-brand-primary" strokeWidth={1.75} />
-          <p className="mt-3 text-sm font-medium text-ink-primary">
-            Drag and drop a .csv or .mbox file here
+          <span className="h-10 w-10 mx-auto rounded-lg bg-white border border-border-subtle flex items-center justify-center text-brand-primary">
+            <Upload className="h-4 w-4" strokeWidth={1.65} />
+          </span>
+          <p className="mt-3.5 text-sm font-medium text-ink-primary">
+            Drop a .csv or .mbox export here, or browse files
           </p>
           <p className="mt-1 text-xs text-ink-muted">
-            Both Bank A and Bank B plain text, HTML, and forwarded formats are handled.
+            Bank A and Bank B formats · duplicates skipped · max 10 MB
           </p>
 
-          <label className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors cursor-pointer">
+          <label className="mt-5 inline-flex items-center px-4 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors cursor-pointer">
             <input
               type="file"
               accept=".csv,.mbox"
@@ -212,26 +196,26 @@ export function UploadBatchPanel({
               disabled={uploading || !supabaseConfigured}
               onChange={handleFileChange}
             />
-            <span>{uploading ? "Processing export..." : "Select export file"}</span>
+            <span>{uploading ? "Processing..." : "Select file"}</span>
           </label>
         </div>
 
         {error && (
-          <div className="mt-4 p-3.5 rounded-md border border-status-critical-border bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
-            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.75} />
+          <div className="p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
             <p>{error}</p>
           </div>
         )}
 
         {lastUpload && (
-          <div className="mt-5 p-4 rounded-md border border-status-healthy-border bg-status-healthy-bg">
-            <div className="flex items-center gap-2 text-status-healthy text-sm font-medium">
-              <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
+          <div className="rounded-xl bg-status-healthy-bg/70 px-5 py-4 space-y-3">
+            <div className="flex items-center gap-2 text-status-healthy text-[13px] font-medium">
+              <CheckCircle2 className="h-4 w-4" strokeWidth={1.65} />
               <span>
                 Processed {lastUpload.fileName} ({lastUpload.fileFormat.toUpperCase()})
               </span>
             </div>
-            <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs tabular-nums">
               {[
                 { label: "Total", value: lastUpload.counts.total },
                 { label: "Posted", value: lastUpload.counts.posted },
@@ -241,26 +225,24 @@ export function UploadBatchPanel({
                 { label: "Unmapped", value: lastUpload.counts.unmappedAccount },
                 { label: "Errors", value: lastUpload.counts.validationError },
               ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="bg-surface-card border border-border-subtle rounded px-3 py-2"
-                >
-                  <p className="text-[11px] uppercase tracking-wider text-ink-muted">
-                    {stat.label}
-                  </p>
-                  <p className="mt-0.5 text-lg font-semibold text-ink-primary">
+                <span key={stat.label} className="text-ink-secondary">
+                  {stat.label}{" "}
+                  <strong className="font-semibold text-ink-primary ml-1">
                     {stat.value}
-                  </p>
-                </div>
+                  </strong>
+                </span>
               ))}
             </div>
           </div>
         )}
       </section>
 
-      <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
+      {/* Upload Batches Table */}
+      <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between">
-          <h2 className="text-base font-semibold text-ink-primary">Recent Upload Batches</h2>
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+            Upload Batches
+          </h2>
           <span className="text-xs text-ink-muted tabular-nums">
             {batches.length} batch{batches.length === 1 ? "" : "es"}
           </span>
@@ -268,23 +250,23 @@ export function UploadBatchPanel({
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-surface-subtle text-xs uppercase tracking-wider text-ink-secondary">
-              <tr>
-                <th className="px-4 py-3 text-left font-medium">File</th>
+            <thead>
+              <tr className="border-b border-border-subtle text-xs text-ink-muted">
+                <th className="px-6 py-3 text-left font-medium">File</th>
                 <th className="px-4 py-3 text-left font-medium">Uploaded (WAT)</th>
                 <th className="px-4 py-3 text-right font-medium">Total</th>
                 <th className="px-4 py-3 text-right font-medium">Posted</th>
                 <th className="px-4 py-3 text-right font-medium">Duplicates</th>
                 <th className="px-4 py-3 text-right font-medium">Failed</th>
                 <th className="px-4 py-3 text-right font-medium">Unmapped</th>
-                <th className="px-4 py-3 text-right font-medium">Errors</th>
+                <th className="px-6 py-3 text-right font-medium">Errors</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle tabular-nums">
               {batches.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-sm text-ink-muted">
-                    No upload batches recorded yet.
+                  <td colSpan={8} className="px-6 py-8 text-center text-sm text-ink-muted">
+                    No upload batches yet.
                   </td>
                 </tr>
               ) : (
@@ -294,33 +276,35 @@ export function UploadBatchPanel({
                     onClick={() => setSelectedBatchId(batch.id)}
                     className={`cursor-pointer transition-colors ${
                       selectedBatchId === batch.id
-                        ? "bg-brand-primary-soft"
-                        : "hover:bg-surface-subtle/60"
+                        ? "bg-brand-primary-soft/65"
+                        : "hover:bg-surface-hover"
                     }`}
                   >
-                    <td className="px-4 py-3 font-medium text-ink-primary">
+                    <td className="px-6 py-3.5 text-[13px] font-medium text-ink-primary">
                       {batch.file_name}
                       <span className="ml-2 font-mono text-[11px] uppercase text-ink-muted">
                         {batch.file_format}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-ink-secondary whitespace-nowrap">
+                    <td className="px-4 py-3.5 text-xs text-ink-secondary whitespace-nowrap">
                       {formatWatDateTime(batch.created_at)}
                     </td>
-                    <td className="px-4 py-3 text-right">{batch.total_emails}</td>
-                    <td className="px-4 py-3 text-right text-status-healthy font-medium">
+                    <td className="px-4 py-3.5 text-right text-[13px]">
+                      {batch.total_emails}
+                    </td>
+                    <td className="px-4 py-3.5 text-right text-[13px] text-status-healthy font-semibold">
                       {batch.posted_count}
                     </td>
-                    <td className="px-4 py-3 text-right text-ink-secondary">
+                    <td className="px-4 py-3.5 text-right text-[13px] text-ink-secondary">
                       {batch.duplicate_count}
                     </td>
-                    <td className="px-4 py-3 text-right text-status-critical">
+                    <td className="px-4 py-3.5 text-right text-[13px] text-status-critical">
                       {batch.unsuccessful_count}
                     </td>
-                    <td className="px-4 py-3 text-right text-status-warning">
+                    <td className="px-4 py-3.5 text-right text-[13px] text-status-warning">
                       {batch.unmapped_count}
                     </td>
-                    <td className="px-4 py-3 text-right text-status-critical">
+                    <td className="px-6 py-3.5 text-right text-[13px] text-status-critical">
                       {batch.validation_error_count}
                     </td>
                   </tr>
@@ -331,30 +315,27 @@ export function UploadBatchPanel({
         </div>
       </section>
 
-      <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
+      {/* Email Audit Table */}
+      <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-border-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-ink-primary">
-              Email Disposition & Exception Audit
-            </h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Select any row to inspect the original raw email source.
-            </p>
-          </div>
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+            Email Audit
+          </h2>
           <div className="flex items-center gap-2">
             {selectedBatchId && (
               <button
                 type="button"
                 onClick={() => setSelectedBatchId("")}
-                className="px-2.5 py-1.5 text-xs font-medium rounded border border-border-subtle text-ink-secondary hover:bg-surface-subtle cursor-pointer"
+                className="px-2.5 py-1.5 text-xs font-medium rounded-lg text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle cursor-pointer"
               >
                 All batches
               </button>
             )}
             <select
+              aria-label="Filter disposition"
               value={filterDisposition}
               onChange={(event) => setFilterDisposition(event.target.value)}
-              className="px-3 py-1.5 text-xs font-medium rounded border border-border-subtle bg-surface-card text-ink-primary focus:outline-none focus:border-brand-primary"
+              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
             >
               <option value="exceptions">Exceptions only</option>
               <option value="all">All dispositions</option>
@@ -363,33 +344,33 @@ export function UploadBatchPanel({
               <option value="unsuccessful_attempt">Failed attempts</option>
               <option value="unmapped_account">Unmapped accounts</option>
               <option value="validation_error">Validation errors</option>
-              <option value="non_transaction">Non-transaction notices</option>
+              <option value="non_transaction">Notices</option>
             </select>
           </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-surface-subtle text-xs uppercase tracking-wider text-ink-secondary">
-              <tr>
-                <th className="px-4 py-3 text-left font-medium">Row</th>
-                <th className="px-4 py-3 text-left font-medium">Disposition</th>
-                <th className="px-4 py-3 text-left font-medium">Ref</th>
-                <th className="px-4 py-3 text-left font-medium">Subject</th>
+            <thead>
+              <tr className="border-b border-border-subtle text-xs text-ink-muted">
+                <th className="px-4 py-3 text-left font-medium whitespace-nowrap">Row</th>
+                <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Disposition</th>
+                <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Ref</th>
+                <th className="px-3 py-3 text-left font-medium">Subject</th>
                 <th className="px-4 py-3 text-left font-medium">Reason</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
               {loadingAudit ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-sm text-ink-muted">
+                  <td colSpan={5} className="px-6 py-8 text-center text-sm text-ink-muted">
                     Loading audit records...
                   </td>
                 </tr>
               ) : rawEmails.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-sm text-ink-muted">
-                    No matching email records found.
+                  <td colSpan={5} className="px-6 py-8 text-center text-sm text-ink-muted">
+                    No matching email records.
                   </td>
                 </tr>
               ) : (
@@ -397,22 +378,22 @@ export function UploadBatchPanel({
                   <tr
                     key={item.id}
                     onClick={() => setSelectedEmailId(item.id)}
-                    className="cursor-pointer hover:bg-surface-subtle/60 transition-colors"
+                    className="cursor-pointer hover:bg-surface-hover transition-colors"
                   >
                     <td className="px-4 py-3 font-mono text-xs text-ink-muted tabular-nums">
                       {item.source_row_number}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-3 py-3 whitespace-nowrap">
                       <DispositionBadge disposition={item.disposition} />
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-ink-primary whitespace-nowrap">
+                    <td className="px-3 py-3 font-mono text-xs text-ink-primary whitespace-nowrap">
                       {item.extracted_reference ?? "N/A"}
                     </td>
-                    <td className="px-4 py-3 text-ink-primary max-w-xs truncate">
+                    <td className="px-3 py-3 text-[13px] text-ink-primary min-w-[260px]">
                       {item.subject}
                     </td>
-                    <td className="px-4 py-3 text-ink-secondary text-xs max-w-md">
-                      {item.disposition_reason}
+                    <td className="px-4 py-3 text-xs text-ink-secondary max-w-sm">
+                      {cleanDisplayText(item.disposition_reason)}
                     </td>
                   </tr>
                 ))

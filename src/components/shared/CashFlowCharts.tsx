@@ -1,13 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   Area,
   AreaChart,
-  Bar,
   CartesianGrid,
-  ComposedChart,
-  Line,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -25,10 +22,11 @@ export interface ChartPoint {
   estimatedBalanceKobo: number;
 }
 
-function CustomTooltip({
+function DarkCalloutTooltip({
   active,
   payload,
   label,
+  mode,
 }: {
   active?: boolean;
   payload?: Array<{
@@ -36,36 +34,48 @@ function CustomTooltip({
     value?: number;
     color?: string;
     dataKey?: string;
+    payload?: ChartPoint;
   }>;
   label?: string;
+  mode: "cashflow" | "balance";
 }) {
   if (!active || !payload || payload.length === 0) {
     return null;
   }
 
+  const point = payload[0]?.payload;
+
   return (
-    <div className="bg-surface-card border border-border-subtle rounded-md px-3 py-2.5 text-xs shadow-sm tabular-nums">
-      <p className="font-semibold text-ink-primary mb-1.5">
-        {label ? `${formatWatShortDate(label)} (${label})` : ""}
+    <div className="bg-[#0b1527] text-white rounded-lg px-3.5 py-2.5 text-xs shadow-lg border border-white/10 tabular-nums min-w-[180px]">
+      <p className="text-[11px] font-medium text-[#94a3b8] mb-2">
+        {label ? formatWatShortDate(label) : ""}
       </p>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         {payload.map((entry) => {
           const val = typeof entry.value === "number" ? entry.value : 0;
           return (
-            <div key={String(entry.dataKey)} className="flex items-center justify-between gap-4">
-              <span className="flex items-center gap-1.5 text-ink-secondary">
+            <div key={String(entry.dataKey)} className="flex items-center justify-between gap-5">
+              <span className="flex items-center gap-2 text-[#cbd5e1]">
                 <span
-                  className="inline-block h-2 w-2 rounded-full"
+                  className="inline-block h-1.5 w-1.5 rounded-full shrink-0"
                   style={{ backgroundColor: entry.color }}
                 />
                 <span>{entry.name}</span>
               </span>
-              <span className="font-medium text-ink-primary">
-                {formatNgn(val, { showSign: entry.dataKey === "netCashFlowKobo" })}
+              <span className="font-semibold text-white">
+                {formatNgn(val)}
               </span>
             </div>
           );
         })}
+        {mode === "cashflow" && point && (
+          <div className="pt-1.5 mt-1.5 border-t border-white/10 flex items-center justify-between gap-5">
+            <span className="text-[#94a3b8]">Net cash flow</span>
+            <span className="font-semibold text-white">
+              {formatNgn(point.netCashFlowKobo, { showSign: true })}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -75,19 +85,34 @@ export function CashFlowCharts({
   data,
   title,
   liquidityFloorKobo,
+  bare = false,
 }: {
   data: ChartPoint[];
   title: string;
   liquidityFloorKobo?: number;
+  bare?: boolean;
 }) {
   const [mode, setMode] = useState<"cashflow" | "balance">("cashflow");
+  const rawId = useId();
+  const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
+  const inflowGradId = `inflow-grad-${safeId}`;
+  const outflowGradId = `outflow-grad-${safeId}`;
+  const balanceGradId = `balance-grad-${safeId}`;
+
+  const wrapperClass = bare
+    ? ""
+    : "bg-surface-card border border-border-subtle rounded-xl p-6";
 
   if (data.length === 0) {
     return (
-      <section className="bg-surface-card border border-border-subtle rounded-lg p-6">
-        <h2 className="text-base font-semibold text-ink-primary">{title}</h2>
+      <section className={wrapperClass}>
+        {title && (
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+            {title}
+          </h2>
+        )}
         <p className="mt-4 text-sm text-ink-muted">
-          No posted transactions available yet to render daily cash flow charts.
+          No posted transactions available yet.
         </p>
       </section>
     );
@@ -97,29 +122,51 @@ export function CashFlowCharts({
     ...data.map((d) => d.estimatedBalanceKobo),
     liquidityFloorKobo ?? 0
   );
-  const minBalance = Math.min(
-    0,
-    ...data.map((d) => d.estimatedBalanceKobo)
-  );
+  const minBalance = Math.min(0, ...data.map((d) => d.estimatedBalanceKobo));
 
   return (
-    <section className="bg-surface-card border border-border-subtle rounded-lg p-6">
+    <section className={wrapperClass}>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-        <div>
-          <h2 className="text-base font-semibold text-ink-primary">{title}</h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Grouped by West Africa Time (WAT) calendar date. Estimated balances are derived
-            from posted unique transactions.
-          </p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {title && (
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+              {title}
+            </h2>
+          )}
+          {mode === "cashflow" ? (
+            <div className="flex items-center gap-4 text-xs text-ink-secondary">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#0f8a6b]" />
+                Inflows
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#1b4f8a]" />
+                Outflows
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-4 text-xs text-ink-secondary">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#0f2942]" />
+                Estimated balance
+              </span>
+              {typeof liquidityFloorKobo === "number" && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-0.5 w-3 bg-[#b42318]" />
+                  Liquidity floor
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
-        <div className="inline-flex rounded-md border border-border-subtle bg-surface-subtle p-0.5 self-start sm:self-auto">
+        <div className="inline-flex rounded-lg bg-surface-subtle p-1 self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setMode("cashflow")}
-            className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer ${
               mode === "cashflow"
-                ? "bg-surface-card text-ink-primary border border-border-subtle"
+                ? "bg-white text-ink-primary shadow-[0_1px_2px_rgba(11,21,39,0.06)]"
                 : "text-ink-secondary hover:text-ink-primary"
             }`}
           >
@@ -128,9 +175,9 @@ export function CashFlowCharts({
           <button
             type="button"
             onClick={() => setMode("balance")}
-            className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer ${
               mode === "balance"
-                ? "bg-surface-card text-ink-primary border border-border-subtle"
+                ? "bg-white text-ink-primary shadow-[0_1px_2px_rgba(11,21,39,0.06)]"
                 : "text-ink-secondary hover:text-ink-primary"
             }`}
           >
@@ -139,79 +186,97 @@ export function CashFlowCharts({
         </div>
       </div>
 
-      <div className="h-72 w-full">
+      <div className="h-[272px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           {mode === "cashflow" ? (
-            <ComposedChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
-              <CartesianGrid stroke="#E5E3DC" strokeDasharray="3 3" vertical={false} />
+            <AreaChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id={inflowGradId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0f8a6b" stopOpacity={0.12} />
+                  <stop offset="100%" stopColor="#0f8a6b" stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id={outflowGradId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#1b4f8a" stopOpacity={0.1} />
+                  <stop offset="100%" stopColor="#1b4f8a" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="#f1f4f8" vertical={false} />
               <XAxis
                 dataKey="date"
                 tickFormatter={formatWatShortDate}
-                tick={{ fontSize: 11, fill: "#4B5550" }}
-                axisLine={{ stroke: "#E5E3DC" }}
+                tick={{ fontSize: 11, fill: "#7d899b" }}
+                axisLine={false}
                 tickLine={false}
+                dy={8}
               />
               <YAxis
                 tickFormatter={(val: number) => formatNgnCompact(val)}
-                tick={{ fontSize: 11, fill: "#4B5550" }}
+                tick={{ fontSize: 11, fill: "#7d899b" }}
                 axisLine={false}
                 tickLine={false}
-                width={76}
+                width={68}
               />
-              <Tooltip content={<CustomTooltip />} />
-              <ReferenceLine y={0} stroke="#D1CEC4" />
-              <Bar
+              <Tooltip
+                cursor={{ stroke: "#cbd5e1", strokeWidth: 1, strokeDasharray: "3 3" }}
+                content={<DarkCalloutTooltip mode="cashflow" />}
+              />
+              <Area
+                type="monotone"
                 dataKey="inflowsKobo"
                 name="Inflows"
-                fill="#157347"
-                radius={[2, 2, 0, 0]}
-                maxBarSize={24}
+                stroke="#0f8a6b"
+                strokeWidth={1.85}
+                fill={`url(#${inflowGradId})`}
+                activeDot={{ r: 4, fill: "#0f8a6b", stroke: "#ffffff", strokeWidth: 2 }}
               />
-              <Bar
+              <Area
+                type="monotone"
                 dataKey="outflowsKobo"
                 name="Outflows"
-                fill="#64748B"
-                radius={[2, 2, 0, 0]}
-                maxBarSize={24}
+                stroke="#1b4f8a"
+                strokeWidth={1.85}
+                fill={`url(#${outflowGradId})`}
+                activeDot={{ r: 4, fill: "#1b4f8a", stroke: "#ffffff", strokeWidth: 2 }}
               />
-              <Line
-                type="monotone"
-                dataKey="netCashFlowKobo"
-                name="Net Cash Flow"
-                stroke="#0D3B2E"
-                strokeWidth={2}
-                dot={{ r: 2.5, fill: "#0D3B2E" }}
-                activeDot={{ r: 4 }}
-              />
-            </ComposedChart>
+            </AreaChart>
           ) : (
-            <AreaChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
-              <CartesianGrid stroke="#E5E3DC" strokeDasharray="3 3" vertical={false} />
+            <AreaChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id={balanceGradId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#1b4f8a" stopOpacity={0.12} />
+                  <stop offset="100%" stopColor="#1b4f8a" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="#f1f4f8" vertical={false} />
               <XAxis
                 dataKey="date"
                 tickFormatter={formatWatShortDate}
-                tick={{ fontSize: 11, fill: "#4B5550" }}
-                axisLine={{ stroke: "#E5E3DC" }}
+                tick={{ fontSize: 11, fill: "#7d899b" }}
+                axisLine={false}
                 tickLine={false}
+                dy={8}
               />
               <YAxis
                 domain={[minBalance, Math.ceil(maxBalance * 1.1)]}
                 tickFormatter={(val: number) => formatNgnCompact(val)}
-                tick={{ fontSize: 11, fill: "#4B5550" }}
+                tick={{ fontSize: 11, fill: "#7d899b" }}
                 axisLine={false}
                 tickLine={false}
-                width={76}
+                width={68}
               />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip
+                cursor={{ stroke: "#cbd5e1", strokeWidth: 1, strokeDasharray: "3 3" }}
+                content={<DarkCalloutTooltip mode="balance" />}
+              />
               {typeof liquidityFloorKobo === "number" && (
                 <ReferenceLine
                   y={liquidityFloorKobo}
-                  stroke="#B91C1C"
+                  stroke="#b42318"
                   strokeDasharray="4 4"
                   label={{
-                    value: `Floor: ${formatNgnCompact(liquidityFloorKobo)}`,
+                    value: `Floor ${formatNgnCompact(liquidityFloorKobo)}`,
                     position: "insideTopRight",
-                    fill: "#B91C1C",
+                    fill: "#b42318",
                     fontSize: 11,
                   }}
                 />
@@ -219,11 +284,11 @@ export function CashFlowCharts({
               <Area
                 type="monotone"
                 dataKey="estimatedBalanceKobo"
-                name="Est. Closing Balance"
-                stroke="#0D3B2E"
+                name="Estimated balance"
+                stroke="#0f2942"
                 strokeWidth={2}
-                fill="#ECF4F1"
-                fillOpacity={0.75}
+                fill={`url(#${balanceGradId})`}
+                activeDot={{ r: 4, fill: "#0f2942", stroke: "#ffffff", strokeWidth: 2 }}
               />
             </AreaChart>
           )}

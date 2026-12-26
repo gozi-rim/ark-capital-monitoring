@@ -2,24 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  FileText,
-  RefreshCw,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, RefreshCw } from "lucide-react";
 import { SeverityBadge } from "@/components/shared/StatusBadge";
 import type { VerifiedFinancialBrief } from "@/lib/ai/schemas";
 import { formatWatDateTime } from "@/lib/format/display";
 
 export function CompanyInlineBrief({
   slug,
-  companyName,
   onInspectEmail,
 }: {
   slug: string;
-  companyName: string;
+  companyName?: string;
   onInspectEmail: (emailId: string) => void;
 }) {
   const [briefData, setBriefData] = useState<VerifiedFinancialBrief | null>(null);
@@ -74,126 +67,129 @@ export function CompanyInlineBrief({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Unable to generate company brief.");
+        setError(data.error ?? "Unable to generate company summary.");
         return;
       }
       setBriefData(data as VerifiedFinancialBrief);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error generating brief.");
+      setError(err instanceof Error ? err.message : "Network error generating summary.");
     } finally {
       setGenerating(false);
     }
   }
 
   return (
-    <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
-      <div className="px-5 py-4 border-b border-border-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-ink-primary">
-            Grounded AI Financial Brief
-          </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Synthesized strictly from {companyName} verified balances, transactions, and
-            risk alerts.
-          </p>
-        </div>
+    <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
+      <div className="px-6 py-4 border-b border-border-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+          Financial Summary
+        </h2>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <Link
             href={`/intelligence?company=${slug}`}
-            className="inline-flex items-center gap-1 text-xs font-medium text-brand-primary hover:underline px-2 py-1.5"
+            className="inline-flex items-center gap-1 text-[13px] font-medium text-brand-accent hover:underline"
           >
-            <span>Open Q&A & Full Report</span>
-            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Ask a question</span>
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.65} />
           </Link>
           <button
             type="button"
             disabled={generating || loading}
             onClick={() => void handleGenerate()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 cursor-pointer"
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap ${
+              briefData
+                ? "border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle"
+                : "bg-brand-primary text-white hover:bg-brand-primary-hover"
+            }`}
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${generating ? "animate-spin" : ""}`}
-              strokeWidth={1.75}
+              strokeWidth={1.65}
             />
             <span>
               {generating
                 ? "Generating..."
                 : briefData
                   ? "Refresh"
-                  : "Generate Company Brief"}
+                  : "Generate summary"}
             </span>
           </button>
         </div>
       </div>
 
-      <div className="p-5 space-y-4">
+      <div className="p-6 space-y-5">
         {error && (
-          <div className="p-3 rounded-md border border-status-critical-border bg-status-critical-bg text-xs text-status-critical flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.75} />
+          <div className="p-3.5 rounded-lg bg-status-critical-bg text-xs text-status-critical flex items-start gap-2">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
             <p>{error}</p>
           </div>
         )}
 
         {loading ? (
-          <p className="text-xs text-ink-muted">Loading cached brief...</p>
+          <p className="text-sm text-ink-muted">Loading summary...</p>
         ) : !briefData ? (
           <p className="text-sm text-ink-secondary">
-            No brief generated for the current ledger snapshot yet. Select Generate Company
-            Brief to produce an executive summary, key risks, and monitoring actions.
+            No summary generated for the current ledger snapshot yet.
           </p>
         ) : (
           <>
-            <p className="text-sm text-ink-primary leading-relaxed">
+            <p className="text-[14px] text-ink-primary leading-relaxed">
               {briefData.brief.executiveSummary}
             </p>
 
             {briefData.brief.unusualActivitiesAndRisks.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-border-subtle">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  Top Highlighted Risks
-                </p>
-                {briefData.brief.unusualActivitiesAndRisks.slice(0, 3).map((risk) => (
-                  <div key={risk.title} className="text-xs">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <SeverityBadge severity={risk.severity} />
-                      <span className="font-medium text-ink-primary">{risk.title}</span>
-                      {risk.citedRefs.slice(0, 3).map((ref) => {
-                        const emailId = briefData.grounding.refToEmailId[ref];
-                        if (!emailId) return null;
-                        return (
-                          <button
-                            key={ref}
-                            type="button"
-                            onClick={() => onInspectEmail(emailId)}
-                            className="inline-flex items-center gap-0.5 font-mono text-[11px] px-1.5 py-0.5 rounded border border-border-subtle bg-surface-subtle text-brand-primary hover:border-brand-primary cursor-pointer"
-                          >
-                            <FileText className="h-2.5 w-2.5" strokeWidth={1.75} />
-                            <span>{ref}</span>
-                          </button>
-                        );
-                      })}
+              <div className="pt-4 border-t border-border-subtle space-y-3">
+                <p className="text-xs font-medium text-ink-muted">Key risks</p>
+                <div className="space-y-3">
+                  {briefData.brief.unusualActivitiesAndRisks.slice(0, 3).map((risk) => (
+                    <div key={risk.title} className="text-sm">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <SeverityBadge severity={risk.severity} variant="dot" />
+                        <span className="font-medium text-ink-primary text-[13px]">
+                          {risk.title}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[13px] text-ink-secondary leading-relaxed">
+                        {risk.commercialImpact}
+                      </p>
+                      {risk.citedRefs.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {risk.citedRefs.slice(0, 4).map((ref) => {
+                            const emailId = briefData.grounding.refToEmailId[ref];
+                            if (!emailId) {
+                              return (
+                                <span
+                                  key={ref}
+                                  className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-surface-subtle text-ink-secondary"
+                                >
+                                  {ref}
+                                </span>
+                              );
+                            }
+                            return (
+                              <button
+                                key={ref}
+                                type="button"
+                                onClick={() => onInspectEmail(emailId)}
+                                className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-brand-accent-soft text-brand-accent hover:bg-brand-primary-soft transition-colors cursor-pointer"
+                              >
+                                {ref}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
-                    <p className="mt-1 text-ink-secondary">{risk.commercialImpact}</p>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
 
-            <div className="pt-2 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
-              <span className="inline-flex items-center gap-1">
-                <CheckCircle2
-                  className="h-3.5 w-3.5 text-status-healthy"
-                  strokeWidth={1.75}
-                />
-                <span>
-                  {briefData.grounding.verifiedRefsCount} verified citations
-                </span>
-              </span>
-              <span className="font-mono tabular-nums">
-                {briefData.modelName} | {formatWatDateTime(briefData.generatedAt)} WAT
-              </span>
-            </div>
+            <p className="pt-3 border-t border-border-subtle text-xs text-ink-muted tabular-nums">
+              {briefData.grounding.verifiedRefsCount} cited transactions · Updated{" "}
+              {formatWatDateTime(briefData.generatedAt)} WAT
+            </p>
           </>
         )}
       </div>

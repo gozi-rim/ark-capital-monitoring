@@ -1,16 +1,62 @@
 @import "tailwindcss";
 
 /*
- * Brand Option 2 (Active Default): Deep Pine & Warm Stone
+ * Brand Option A (Active Default): Deep Institutional Navy
+ * Clean white workspace with cool slate sidebar and soft semantic status tints.
  */
 :root {
+  --brand-primary: #0f2942;
+  --brand-primary-hover: #173b5e;
+  --brand-primary-soft: #eef3f9;
+  --brand-accent: #1b4f8a;
+  --brand-accent-soft: #eff5fc;
+
+  --surface-canvas: #ffffff;
+  --surface-sidebar: #f8fafc;
+  --surface-card: #ffffff;
+  --surface-subtle: #f4f7fa;
+  --surface-hover: #f7f9fc;
+
+  --border-subtle: #e9eef5;
+  --border-strong: #d3dde9;
+
+  --ink-primary: #0b1527;
+  --ink-secondary: #475467;
+  --ink-muted: #7d899b;
+
+  --status-healthy: #116b41;
+  --status-healthy-bg: #eaf7f0;
+  --status-healthy-border: #cdecd9;
+
+  --status-warning: #9a5b0b;
+  --status-warning-bg: #fef5e7;
+  --status-warning-border: #f8dfb5;
+
+  --status-critical: #b42318;
+  --status-critical-bg: #fdeeee;
+  --status-critical-border: #f9d2d0;
+
+  --status-neutral: #475467;
+  --status-neutral-bg: #f1f4f9;
+  --status-neutral-border: #e2e8f0;
+}
+
+/*
+ * Brand Option 2 (Backup Theme): Deep Pine & Warm Stone
+ * Apply data-theme="pine-backup" on the root element to switch palettes cleanly.
+ */
+[data-theme="pine-backup"] {
   --brand-primary: #0d3b2e;
   --brand-primary-hover: #145241;
   --brand-primary-soft: #ecf4f1;
+  --brand-accent: #157347;
+  --brand-accent-soft: #ecfdf3;
 
   --surface-canvas: #f8f7f4;
+  --surface-sidebar: #f2f0eb;
   --surface-card: #ffffff;
   --surface-subtle: #f2f0eb;
+  --surface-hover: #f5f3ee;
 
   --border-subtle: #e5e3dc;
   --border-strong: #d1cec4;
@@ -18,53 +64,20 @@
   --ink-primary: #141816;
   --ink-secondary: #4b5550;
   --ink-muted: #6b756f;
-
-  --status-healthy: #157347;
-  --status-healthy-bg: #ecfdf3;
-  --status-healthy-border: #bbf7d0;
-
-  --status-warning: #b45309;
-  --status-warning-bg: #fffbeb;
-  --status-warning-border: #fde68a;
-
-  --status-critical: #b91c1c;
-  --status-critical-bg: #fef2f2;
-  --status-critical-border: #fecaca;
-
-  --status-neutral: #334155;
-  --status-neutral-bg: #f1f5f9;
-  --status-neutral-border: #e2e8f0;
-}
-
-/*
- * Brand Option 1 (Backup Theme): Deep Institutional Navy
- * Apply data-theme="navy-backup" on the root element to switch palettes cleanly.
- */
-[data-theme="navy-backup"] {
-  --brand-primary: #0f2942;
-  --brand-primary-hover: #163a5c;
-  --brand-primary-soft: #eef3f8;
-
-  --surface-canvas: #f7f8fa;
-  --surface-card: #ffffff;
-  --surface-subtle: #f1f5f9;
-
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-
-  --ink-primary: #0f172a;
-  --ink-secondary: #475569;
-  --ink-muted: #64748b;
 }
 
 @theme inline {
   --color-brand-primary: var(--brand-primary);
   --color-brand-primary-hover: var(--brand-primary-hover);
   --color-brand-primary-soft: var(--brand-primary-soft);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-soft: var(--brand-accent-soft);
 
   --color-surface-canvas: var(--surface-canvas);
+  --color-surface-sidebar: var(--surface-sidebar);
   --color-surface-card: var(--surface-card);
   --color-surface-subtle: var(--surface-subtle);
+  --color-surface-hover: var(--surface-hover);
 
   --color-border-subtle: var(--border-subtle);
   --color-border-strong: var(--border-strong);
@@ -89,8 +102,8 @@
   --color-status-neutral-bg: var(--status-neutral-bg);
   --color-status-neutral-border: var(--status-neutral-border);
 
-  --font-sans: var(--font-ibm-plex-sans), "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-plus-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 body {
@@ -99,5 +112,5 @@ body {
 }
 
 .tabular-nums {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }

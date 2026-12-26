@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { AlertCircle, ArrowLeft, CheckCircle2, Save } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { CompanyInlineBrief } from "@/components/ai/CompanyInlineBrief";
 import { CashFlowCharts } from "@/components/shared/CashFlowCharts";
+import { MoneyAmount } from "@/components/shared/MoneyAmount";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import {
   AlertStatusBadge,
@@ -13,7 +14,11 @@ import {
 } from "@/components/shared/StatusBadge";
 import type { CompanyFinancialSnapshot } from "@/lib/finance/analytics";
 import type { AlertWithDetails } from "@/lib/finance/queries";
-import { formatWatDateTime, RISK_RULE_LABELS } from "@/lib/format/display";
+import {
+  cleanDisplayText,
+  formatWatDateTime,
+  RISK_RULE_LABELS,
+} from "@/lib/format/display";
 import { formatNgn } from "@/lib/ingestion/money";
 import type { UserRole } from "@/lib/types/database";
 
@@ -103,7 +108,7 @@ export function CompanyProfileView({
         removedStaleOpenCount: number;
       };
       setSaveMessage(
-        `Thresholds updated and alerts re-evaluated (${sync.evaluatedCount} active rules matched, ${sync.insertedCount} added, ${sync.removedStaleOpenCount} cleared).`
+        `Saved and re-evaluated (${sync.evaluatedCount} matched, ${sync.insertedCount} added, ${sync.removedStaleOpenCount} cleared).`
       );
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Network error saving thresholds.");
@@ -124,199 +129,283 @@ export function CompanyProfileView({
   const latestRep = snapshot.latestReportedBankBalance;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      {/* Header */}
       <div>
         <Link
           href="/companies"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-brand-primary"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-accent hover:underline"
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span>Back to Companies</span>
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.65} />
+          <span>Companies</span>
         </Link>
 
-        <div className="mt-2 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div className="mt-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink-primary">
+            <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-ink-primary">
               {snapshot.name}
             </h1>
-            <p className="mt-1 text-sm text-ink-secondary">
-              <span className="font-mono text-xs">{snapshot.bankName} / {snapshot.maskedLabel}</span>{" "}
-              (Opening balance: {formatNgn(snapshot.openingBalanceKobo)} on{" "}
-              {snapshot.openingBalanceDate})
+            <p className="mt-1 text-xs text-ink-muted tabular-nums">
+              {snapshot.bankName} ·{" "}
+              <span className="font-mono">{snapshot.maskedLabel}</span> · Opening{" "}
+              {formatNgn(snapshot.openingBalanceKobo)} on {snapshot.openingBalanceDate}
             </p>
           </div>
           <span
-            className={`inline-flex items-center px-3 py-1 rounded border text-xs font-medium self-start sm:self-auto ${
+            className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium self-start sm:self-auto ${
               snapshot.isCurrentlyBelowLiquidityFloor
-                ? "bg-status-critical-bg text-status-critical border-status-critical-border"
+                ? "bg-status-critical-bg text-status-critical"
                 : snapshot.historicalBreachDaysCount > 0
-                  ? "bg-status-warning-bg text-status-warning border-status-warning-border"
-                  : "bg-status-healthy-bg text-status-healthy border-status-healthy-border"
+                  ? "bg-status-warning-bg text-status-warning"
+                  : "bg-status-healthy-bg text-status-healthy"
             }`}
           >
             {snapshot.isCurrentlyBelowLiquidityFloor
-              ? "Currently Below Liquidity Floor"
+              ? "Below liquidity floor"
               : snapshot.historicalBreachDaysCount > 0
-                ? `Recovered (${snapshot.historicalBreachDaysCount} prior breach days)`
-                : "Healthy Liquidity"}
+                ? `Watch (${snapshot.historicalBreachDaysCount} prior breach days)`
+                : "Healthy"}
           </span>
         </div>
       </div>
 
-      {/* Explicit Estimated vs Reported Balance Reconciliation Card */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 tabular-nums">
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-            Estimated Current Account Balance
-          </p>
-          <p className="mt-2 text-2xl font-semibold text-ink-primary">
-            {formatNgn(snapshot.estimatedCurrentBalanceKobo)}
-          </p>
-          <p className="mt-1.5 text-xs text-ink-secondary">
-            Computed deterministically from Opening Balance plus {snapshot.transactionCount}{" "}
-            posted unique transactions sorted by timestamp and reference.
-          </p>
-          <div className="mt-3 pt-3 border-t border-border-subtle flex items-center justify-between text-xs">
-            <span className="text-ink-muted">Liquidity Floor Buffer</span>
-            <span
-              className={`font-medium ${
-                snapshot.liquidityHeadroomKobo >= 0
+      {/* Two-Column Split Summary Panels */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="rounded-xl border border-border-subtle bg-white p-6 space-y-5">
+          <div>
+            <p className="text-xs font-medium text-ink-muted">Balance position</p>
+            <p className="mt-1.5 text-[28px] font-semibold tracking-[-0.03em] text-ink-primary">
+              <MoneyAmount kobo={snapshot.estimatedCurrentBalanceKobo} />
+            </p>
+            <p className="mt-1 text-xs text-ink-muted tabular-nums">
+              Opening + {snapshot.transactionCount} posted transactions
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-lg bg-surface-subtle px-4 py-3">
+              <p className="text-xs text-ink-muted">Latest reported</p>
+              {latestRep ? (
+                <>
+                  <p className="mt-1 text-[16px] font-semibold text-ink-primary">
+                    <MoneyAmount kobo={latestRep.amountKobo} />
+                  </p>
+                  <p
+                    className={`mt-1 text-[11px] tabular-nums ${
+                      latestRep.discrepancyKobo === 0
+                        ? "text-status-healthy"
+                        : "text-status-critical"
+                    }`}
+                  >
+                    <span className="font-mono text-ink-muted">{latestRep.reference}</span>{" "}
+                    ·{" "}
+                    {latestRep.discrepancyKobo === 0
+                      ? `${snapshot.exactReportedMatchCount}/${snapshot.reportedBalanceCount} matched`
+                      : `Variance ${formatNgn(latestRep.discrepancyKobo, { showSign: true })}`}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1 text-sm text-ink-muted">Not reported</p>
+              )}
+            </div>
+
+            <div className="rounded-lg bg-surface-subtle px-4 py-3">
+              <p className="text-xs text-ink-muted">Liquidity floor</p>
+              <p className="mt-1 text-[16px] font-semibold text-ink-primary">
+                <MoneyAmount kobo={snapshot.liquidityFloorKobo} />
+              </p>
+              <p
+                className={`mt-1 text-[11px] tabular-nums ${
+                  snapshot.liquidityHeadroomKobo >= 0
+                    ? "text-status-healthy"
+                    : "text-status-critical"
+                }`}
+              >
+                Buffer {formatNgn(snapshot.liquidityHeadroomKobo, { showSign: true })}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-border-subtle bg-white p-6 space-y-5">
+          <div>
+            <p className="text-xs font-medium text-ink-muted">Cash flow</p>
+            <p
+              className={`mt-1.5 text-[28px] font-semibold tracking-[-0.03em] ${
+                snapshot.netCashFlowKobo >= 0
                   ? "text-status-healthy"
                   : "text-status-critical"
               }`}
             >
-              {formatNgn(snapshot.liquidityHeadroomKobo, { showSign: true })} (floor:{" "}
-              {formatNgn(snapshot.liquidityFloorKobo)})
+              <MoneyAmount kobo={snapshot.netCashFlowKobo} showSign />
+            </p>
+            <p className="mt-1 text-xs text-ink-muted tabular-nums">
+              Net flow across {snapshot.transactionCount} transactions
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-lg bg-surface-subtle px-4 py-3">
+              <p className="text-xs text-ink-muted">Total inflows</p>
+              <p className="mt-1 text-[16px] font-semibold text-ink-primary">
+                <MoneyAmount kobo={snapshot.totalInflowsKobo} />
+              </p>
+              <p className="mt-1 text-[11px] text-ink-muted tabular-nums">
+                {snapshot.creditCount} credit{snapshot.creditCount === 1 ? "" : "s"}
+              </p>
+            </div>
+
+            <div className="rounded-lg bg-surface-subtle px-4 py-3">
+              <p className="text-xs text-ink-muted">Total outflows</p>
+              <p className="mt-1 text-[16px] font-semibold text-ink-primary">
+                <MoneyAmount kobo={snapshot.totalOutflowsKobo} />
+              </p>
+              <p className="mt-1 text-[11px] text-ink-muted tabular-nums">
+                {snapshot.debitCount} debit{snapshot.debitCount === 1 ? "" : "s"}
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted tabular-nums">
+            <span>
+              Period low:{" "}
+              <strong className="font-semibold text-ink-primary">
+                {formatNgn(snapshot.minEstimatedBalanceKobo)}
+              </strong>
+              {snapshot.minEstimatedBalanceRef && (
+                <span className="ml-1 font-mono text-[11px]">
+                  ({snapshot.minEstimatedBalanceRef})
+                </span>
+              )}
+            </span>
+            <span>
+              Period high:{" "}
+              <strong className="font-semibold text-ink-primary">
+                {formatNgn(snapshot.maxEstimatedBalanceKobo)}
+              </strong>
             </span>
           </div>
         </div>
-
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-            Latest Reported Bank Balance
-          </p>
-          {latestRep ? (
-            <>
-              <p className="mt-2 text-2xl font-semibold text-ink-primary">
-                {formatNgn(latestRep.amountKobo)}
-              </p>
-              <p className="mt-1.5 text-xs text-ink-secondary">
-                Reported in bank email <span className="font-mono">{latestRep.reference}</span>{" "}
-                at {formatWatDateTime(latestRep.transactionTimestampIso)} WAT.
-                {latestRep.subsequentTxnCount > 0
-                  ? ` (${latestRep.subsequentTxnCount} subsequent posted transactions.)`
-                  : " (No subsequent transactions.)"}
-              </p>
-              <div className="mt-3 pt-3 border-t border-border-subtle flex items-center justify-between text-xs">
-                <span className="text-ink-muted">
-                  Reconciled Balances ({snapshot.exactReportedMatchCount} /{" "}
-                  {snapshot.reportedBalanceCount} exact)
-                </span>
-                <span
-                  className={`font-medium ${
-                    latestRep.discrepancyKobo === 0
-                      ? "text-status-healthy"
-                      : "text-status-critical"
-                  }`}
-                >
-                  {latestRep.discrepancyKobo === 0
-                    ? "₦0.00 variance"
-                    : `Variance: ${formatNgn(latestRep.discrepancyKobo, { showSign: true })}`}
-                </span>
-              </div>
-            </>
-          ) : (
-            <p className="mt-3 text-sm text-ink-muted">
-              No bank email alerts for this account contained an explicit reported balance.
-            </p>
-          )}
-        </div>
       </section>
 
-      {/* KPI Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-5 gap-4 tabular-nums">
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-4">
-          <p className="text-[11px] uppercase tracking-wider text-ink-muted">Total Inflows</p>
-          <p className="mt-1.5 text-lg font-semibold text-status-healthy">
-            {formatNgn(snapshot.totalInflowsKobo)}
-          </p>
-          <p className="mt-0.5 text-xs text-ink-muted">{snapshot.creditCount} credits</p>
-        </div>
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-4">
-          <p className="text-[11px] uppercase tracking-wider text-ink-muted">Total Outflows</p>
-          <p className="mt-1.5 text-lg font-semibold text-ink-primary">
-            {formatNgn(snapshot.totalOutflowsKobo)}
-          </p>
-          <p className="mt-0.5 text-xs text-ink-muted">{snapshot.debitCount} debits</p>
-        </div>
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-4">
-          <p className="text-[11px] uppercase tracking-wider text-ink-muted">Net Cash Flow</p>
-          <p
-            className={`mt-1.5 text-lg font-semibold ${
-              snapshot.netCashFlowKobo >= 0 ? "text-status-healthy" : "text-status-critical"
-            }`}
-          >
-            {formatNgn(snapshot.netCashFlowKobo, { showSign: true })}
-          </p>
-        </div>
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-4">
-          <p className="text-[11px] uppercase tracking-wider text-ink-muted">Period Low Balance</p>
-          <p className="mt-1.5 text-lg font-semibold text-ink-primary">
-            {formatNgn(snapshot.minEstimatedBalanceKobo)}
-          </p>
-          <p className="mt-0.5 font-mono text-xs text-ink-muted">
-            {snapshot.minEstimatedBalanceRef ?? "N/A"}
-          </p>
-        </div>
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-4">
-          <p className="text-[11px] uppercase tracking-wider text-ink-muted">Period High Balance</p>
-          <p className="mt-1.5 text-lg font-semibold text-ink-primary">
-            {formatNgn(snapshot.maxEstimatedBalanceKobo)}
-          </p>
-        </div>
-      </section>
-
-      {/* Cash Flow & Balance vs Liquidity Floor Chart */}
+      {/* Chart */}
       <CashFlowCharts
         data={chartData}
-        title={`${snapshot.name} Daily Cash Flow & Liquidity Floor`}
+        title="Cash Flow & Balance"
         liquidityFloorKobo={snapshot.liquidityFloorKobo}
       />
 
-      {/* Configurable Risk Thresholds */}
-      <section className="bg-surface-card border border-border-subtle rounded-lg p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-          <div>
-            <h2 className="text-base font-semibold text-ink-primary">
-              Company Risk Thresholds
+      {/* Financial Summary */}
+      <CompanyInlineBrief
+        slug={snapshot.slug}
+        onInspectEmail={setSelectedEmailId}
+      />
+
+      {/* Counterparty Concentration */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-border-subtle">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+              Top Outflow Counterparties
             </h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              {isOfficer
-                ? "Adjust thresholds and re-evaluate automated risk alerts immediately. Resolved alert history is preserved."
-                : "Read-only view for company analyst role. Monitoring officers manage threshold changes."}
-            </p>
           </div>
+          <div className="divide-y divide-border-subtle tabular-nums">
+            {snapshot.topOutflowCounterparties.slice(0, 6).map((cp) => (
+              <div key={cp.counterparty} className="px-6 py-3.5">
+                <div className="flex items-center justify-between gap-3 text-[13px]">
+                  <span className="font-medium text-ink-primary truncate">
+                    {cp.counterparty}
+                  </span>
+                  <span className="font-semibold text-ink-primary shrink-0">
+                    <MoneyAmount kobo={cp.totalAmountKobo} />
+                  </span>
+                </div>
+                <div className="mt-2 flex items-center gap-3">
+                  <div className="flex-1 h-1.5 bg-surface-subtle rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${
+                        cp.sharePct >= snapshot.concentrationPctThreshold
+                          ? "bg-[#d97706]"
+                          : "bg-brand-primary"
+                      }`}
+                      style={{ width: `${Math.min(cp.sharePct, 100)}%` }}
+                    />
+                  </div>
+                  <span className="text-[11px] text-ink-muted w-24 text-right">
+                    {cp.sharePct.toFixed(1)}% · {cp.transactionCount} txns
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-border-subtle">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+              Top Inflow Counterparties
+            </h2>
+          </div>
+          <div className="divide-y divide-border-subtle tabular-nums">
+            {snapshot.topInflowCounterparties.slice(0, 6).map((cp) => (
+              <div key={cp.counterparty} className="px-6 py-3.5">
+                <div className="flex items-center justify-between gap-3 text-[13px]">
+                  <span className="font-medium text-ink-primary truncate">
+                    {cp.counterparty}
+                  </span>
+                  <span className="font-semibold text-status-healthy shrink-0">
+                    <MoneyAmount kobo={cp.totalAmountKobo} />
+                  </span>
+                </div>
+                <div className="mt-2 flex items-center gap-3">
+                  <div className="flex-1 h-1.5 bg-surface-subtle rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#0f8a6b]"
+                      style={{ width: `${Math.min(cp.sharePct, 100)}%` }}
+                    />
+                  </div>
+                  <span className="text-[11px] text-ink-muted w-24 text-right">
+                    {cp.sharePct.toFixed(1)}% · {cp.transactionCount} txns
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Configurable Risk Thresholds */}
+      <section className="bg-white border border-border-subtle rounded-xl p-6">
+        <div className="mb-5">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+            Risk Thresholds
+          </h2>
+          <p className="mt-1 text-xs text-ink-muted">
+            {isOfficer
+              ? "Changes re-evaluate open alerts immediately."
+              : "Read-only for company analyst access."}
+          </p>
         </div>
 
         {saveError && (
-          <div className="mb-4 p-3 rounded-md border border-status-critical-border bg-status-critical-bg text-sm text-status-critical flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.75} />
+          <div className="mb-4 p-3 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
             <p>{saveError}</p>
           </div>
         )}
 
         {saveMessage && (
-          <div className="mb-4 p-3 rounded-md border border-status-healthy-border bg-status-healthy-bg text-sm text-status-healthy flex items-start gap-2">
-            <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.75} />
+          <div className="mb-4 p-3 rounded-lg bg-status-healthy-bg text-sm text-status-healthy flex items-start gap-2">
+            <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
             <p>{saveMessage}</p>
           </div>
         )}
 
-        <form onSubmit={handleSaveThresholds} className="space-y-4">
+        <form onSubmit={handleSaveThresholds} className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 tabular-nums">
             <label className="block">
               <span className="text-xs font-medium text-ink-secondary">
-                Liquidity Floor (NGN)
+                Liquidity floor (NGN)
               </span>
               <input
                 type="number"
@@ -325,13 +414,13 @@ export function CompanyProfileView({
                 disabled={!isOfficer}
                 value={liquidityFloor}
                 onChange={(e) => setLiquidityFloor(e.target.value)}
-                className="mt-1 w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card disabled:bg-surface-subtle text-ink-primary focus:outline-none focus:border-brand-primary"
+                className="mt-1.5 w-full px-3.5 py-2 text-sm rounded-lg border border-border-strong/80 bg-white disabled:bg-surface-subtle text-ink-primary focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
               />
             </label>
 
             <label className="block">
               <span className="text-xs font-medium text-ink-secondary">
-                Large Outgoing Limit (NGN)
+                Large outgoing limit (NGN)
               </span>
               <input
                 type="number"
@@ -340,13 +429,13 @@ export function CompanyProfileView({
                 disabled={!isOfficer}
                 value={largeOutgoing}
                 onChange={(e) => setLargeOutgoing(e.target.value)}
-                className="mt-1 w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card disabled:bg-surface-subtle text-ink-primary focus:outline-none focus:border-brand-primary"
+                className="mt-1.5 w-full px-3.5 py-2 text-sm rounded-lg border border-border-strong/80 bg-white disabled:bg-surface-subtle text-ink-primary focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
               />
             </label>
 
             <label className="block">
               <span className="text-xs font-medium text-ink-secondary">
-                Negative Cash Flow Streak (Days)
+                Negative cash flow streak (days)
               </span>
               <input
                 type="number"
@@ -356,13 +445,13 @@ export function CompanyProfileView({
                 disabled={!isOfficer}
                 value={negDays}
                 onChange={(e) => setNegDays(e.target.value)}
-                className="mt-1 w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card disabled:bg-surface-subtle text-ink-primary focus:outline-none focus:border-brand-primary"
+                className="mt-1.5 w-full px-3.5 py-2 text-sm rounded-lg border border-border-strong/80 bg-white disabled:bg-surface-subtle text-ink-primary focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
               />
             </label>
 
             <label className="block">
               <span className="text-xs font-medium text-ink-secondary">
-                Counterparty Concentration (%)
+                Counterparty concentration (%)
               </span>
               <input
                 type="number"
@@ -372,13 +461,13 @@ export function CompanyProfileView({
                 disabled={!isOfficer}
                 value={concPct}
                 onChange={(e) => setConcPct(e.target.value)}
-                className="mt-1 w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card disabled:bg-surface-subtle text-ink-primary focus:outline-none focus:border-brand-primary"
+                className="mt-1.5 w-full px-3.5 py-2 text-sm rounded-lg border border-border-strong/80 bg-white disabled:bg-surface-subtle text-ink-primary focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
               />
             </label>
 
             <label className="block">
               <span className="text-xs font-medium text-ink-secondary">
-                Outflow Spike Multiplier (x avg)
+                Outflow spike multiplier (x avg)
               </span>
               <input
                 type="number"
@@ -388,13 +477,13 @@ export function CompanyProfileView({
                 disabled={!isOfficer}
                 value={spikeMult}
                 onChange={(e) => setSpikeMult(e.target.value)}
-                className="mt-1 w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card disabled:bg-surface-subtle text-ink-primary focus:outline-none focus:border-brand-primary"
+                className="mt-1.5 w-full px-3.5 py-2 text-sm rounded-lg border border-border-strong/80 bg-white disabled:bg-surface-subtle text-ink-primary focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
               />
             </label>
 
             <label className="block">
               <span className="text-xs font-medium text-ink-secondary">
-                Sharp Inflow Drop (% of 3-day avg)
+                Inflow drop (% of 3-day avg)
               </span>
               <input
                 type="number"
@@ -404,7 +493,7 @@ export function CompanyProfileView({
                 disabled={!isOfficer}
                 value={inflowDropPct}
                 onChange={(e) => setInflowDropPct(e.target.value)}
-                className="mt-1 w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card disabled:bg-surface-subtle text-ink-primary focus:outline-none focus:border-brand-primary"
+                className="mt-1.5 w-full px-3.5 py-2 text-sm rounded-lg border border-border-strong/80 bg-white disabled:bg-surface-subtle text-ink-primary focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
               />
             </label>
           </div>
@@ -413,131 +502,55 @@ export function CompanyProfileView({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer"
+              className="inline-flex items-center px-4 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer"
             >
-              <Save className="h-4 w-4" strokeWidth={1.75} />
-              <span>{saving ? "Saving & re-evaluating..." : "Save & Re-evaluate Alerts"}</span>
+              {saving ? "Saving..." : "Save & re-evaluate"}
             </button>
           )}
         </form>
       </section>
 
-      {/* Counterparty Concentration */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
-          <div className="px-5 py-4 border-b border-border-subtle">
-            <h2 className="text-base font-semibold text-ink-primary">
-              Top Outflow Counterparties
-            </h2>
-          </div>
-          <div className="divide-y divide-border-subtle tabular-nums">
-            {snapshot.topOutflowCounterparties.slice(0, 6).map((cp) => (
-              <div key={cp.counterparty} className="px-5 py-3">
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="font-medium text-ink-primary truncate">
-                    {cp.counterparty}
-                  </span>
-                  <span className="font-semibold text-ink-primary shrink-0">
-                    {formatNgn(cp.totalAmountKobo)}
-                  </span>
-                </div>
-                <div className="mt-1.5 flex items-center gap-3">
-                  <div className="flex-1 h-1.5 bg-surface-subtle rounded overflow-hidden">
-                    <div
-                      className={`h-full rounded ${
-                        cp.sharePct >= snapshot.concentrationPctThreshold
-                          ? "bg-status-warning"
-                          : "bg-brand-primary"
-                      }`}
-                      style={{ width: `${Math.min(cp.sharePct, 100)}%` }}
-                    />
-                  </div>
-                  <span className="text-xs text-ink-secondary w-24 text-right">
-                    {cp.sharePct.toFixed(1)}% ({cp.transactionCount} txns)
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
-          <div className="px-5 py-4 border-b border-border-subtle">
-            <h2 className="text-base font-semibold text-ink-primary">
-              Top Inflow Counterparties
-            </h2>
-          </div>
-          <div className="divide-y divide-border-subtle tabular-nums">
-            {snapshot.topInflowCounterparties.slice(0, 6).map((cp) => (
-              <div key={cp.counterparty} className="px-5 py-3">
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="font-medium text-ink-primary truncate">
-                    {cp.counterparty}
-                  </span>
-                  <span className="font-semibold text-status-healthy shrink-0">
-                    {formatNgn(cp.totalAmountKobo)}
-                  </span>
-                </div>
-                <div className="mt-1.5 flex items-center gap-3">
-                  <div className="flex-1 h-1.5 bg-surface-subtle rounded overflow-hidden">
-                    <div
-                      className="h-full rounded bg-status-healthy"
-                      style={{ width: `${Math.min(cp.sharePct, 100)}%` }}
-                    />
-                  </div>
-                  <span className="text-xs text-ink-secondary w-24 text-right">
-                    {cp.sharePct.toFixed(1)}% ({cp.transactionCount} txns)
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      {/* Grounded AI Company Brief */}
-      <CompanyInlineBrief
-        slug={snapshot.slug}
-        companyName={snapshot.name}
-        onInspectEmail={setSelectedEmailId}
-      />
-
-      {/* Company Risk Alerts & Unsuccessful Attempts */}
-      <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
-        <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between">
-          <h2 className="text-base font-semibold text-ink-primary">
-            Risk Alerts ({alerts.length})
+      {/* Risk Alerts */}
+      <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between gap-4">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+            Risk Alerts
+            <span className="ml-2 text-xs font-normal text-ink-muted tabular-nums">
+              {alerts.length}
+            </span>
           </h2>
           <Link
             href={`/alerts?company=${snapshot.slug}`}
-            className="text-xs font-medium text-brand-primary hover:underline"
+            className="text-[13px] font-medium text-brand-accent hover:underline"
           >
-            Investigate in Alerts Workspace
+            Open queue
           </Link>
         </div>
         <div className="divide-y divide-border-subtle">
           {alerts.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-ink-muted">
-              No risk alerts triggered under current thresholds.
+            <p className="px-6 py-8 text-center text-sm text-ink-muted">
+              No risk alerts under current thresholds.
             </p>
           ) : (
             alerts.slice(0, 12).map((alert) => (
               <Link
                 key={alert.id}
                 href={`/alerts?alertId=${alert.id}`}
-                className="block px-5 py-3.5 hover:bg-surface-subtle/60 transition-colors"
+                className="block px-6 py-4 hover:bg-surface-hover transition-colors"
               >
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <AlertStatusBadge status={alert.status} />
-                  <SeverityBadge severity={alert.severity} />
-                  <span className="text-xs font-medium text-ink-muted">
+                  <SeverityBadge severity={alert.severity} variant="dot" />
+                  <span className="text-xs text-ink-muted">
                     {RISK_RULE_LABELS[alert.ruleType]}
                   </span>
                   <span className="ml-auto text-xs text-ink-muted tabular-nums">
                     {formatWatDateTime(alert.triggeredAt)}
                   </span>
                 </div>
-                <p className="mt-1.5 text-sm font-medium text-ink-primary">{alert.title}</p>
+                <p className="mt-1.5 text-[14px] font-medium text-ink-primary">
+                  {alert.title}
+                </p>
                 <p className="mt-0.5 text-xs text-ink-secondary">{alert.summary}</p>
               </Link>
             ))
@@ -546,37 +559,38 @@ export function CompanyProfileView({
       </section>
 
       {failedAttempts.length > 0 && (
-        <section className="bg-surface-card border border-status-critical-border rounded-lg overflow-hidden">
-          <div className="px-5 py-4 border-b border-status-critical-border bg-status-critical-bg">
-            <h2 className="text-sm font-semibold text-status-critical">
-              Excluded Unsuccessful Debit Attempts ({failedAttempts.length})
+        <section className="bg-status-critical-bg/50 border border-status-critical-border rounded-xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-status-critical-border/70">
+            <h2 className="text-[14px] font-semibold text-status-critical">
+              Unsuccessful Debit Attempts ({failedAttempts.length})
             </h2>
             <p className="mt-0.5 text-xs text-ink-secondary">
-              Recorded separately for risk awareness. Never included in inflows, outflows,
-              or balance calculations.
+              Excluded from balances and cash flows.
             </p>
           </div>
-          <div className="divide-y divide-border-subtle">
+          <div className="divide-y divide-status-critical-border/50 bg-white">
             {failedAttempts.map((item) => (
               <div
                 key={item.rawEmailId}
-                className="px-5 py-3 flex items-center justify-between gap-4"
+                className="px-6 py-3.5 flex items-center justify-between gap-4"
               >
-                <div>
-                  <p className="text-sm font-medium text-ink-primary">
-                    <span className="font-mono text-xs mr-2">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-ink-primary">
+                    <span className="font-mono text-xs mr-2 text-ink-muted">
                       {item.reference ?? "N/A"}
                     </span>
                     {item.subject}
                   </p>
-                  <p className="mt-0.5 text-xs text-ink-secondary">{item.reason}</p>
+                  <p className="mt-0.5 text-xs text-ink-secondary">
+                    {cleanDisplayText(item.reason)}
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedEmailId(item.rawEmailId)}
-                  className="text-xs font-medium text-brand-primary hover:underline shrink-0 cursor-pointer"
+                  className="text-xs font-medium text-brand-accent hover:underline shrink-0 cursor-pointer"
                 >
-                  Inspect email
+                  View email
                 </button>
               </div>
             ))}
@@ -585,35 +599,35 @@ export function CompanyProfileView({
       )}
 
       {/* Recent Company Transactions */}
-      <section className="bg-surface-card border border-border-subtle rounded-lg overflow-hidden">
-        <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between">
-          <h2 className="text-base font-semibold text-ink-primary">
-            Latest Posted Transactions
+      <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between gap-4">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+            Latest Transactions
           </h2>
           <Link
             href={`/transactions?company=${snapshot.slug}`}
-            className="text-xs font-medium text-brand-primary hover:underline"
+            className="text-[13px] font-medium text-brand-accent hover:underline"
           >
-            View full register
+            View register
           </Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-surface-subtle text-xs uppercase tracking-wider text-ink-secondary">
-              <tr>
-                <th className="px-4 py-3 text-left font-medium">Timestamp (WAT)</th>
+            <thead>
+              <tr className="border-b border-border-subtle text-xs text-ink-muted">
+                <th className="px-6 py-3 text-left font-medium">Timestamp (WAT)</th>
                 <th className="px-4 py-3 text-left font-medium">Reference</th>
                 <th className="px-4 py-3 text-left font-medium">Type</th>
                 <th className="px-4 py-3 text-left font-medium">Counterparty</th>
                 <th className="px-4 py-3 text-right font-medium">Amount</th>
-                <th className="px-4 py-3 text-right font-medium">Est. Balance</th>
-                <th className="px-4 py-3 text-right font-medium">Source</th>
+                <th className="px-4 py-3 text-right font-medium">Est. balance</th>
+                <th className="px-6 py-3 text-right font-medium">Source</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border-subtle tabular-nums">
+            <tbody className="divide-y divide-border-subtle">
               {recentTxs.map((tx) => (
-                <tr key={tx.id} className="hover:bg-surface-subtle/50">
-                  <td className="px-4 py-3 text-xs text-ink-secondary whitespace-nowrap">
+                <tr key={tx.id} className="hover:bg-surface-hover transition-colors">
+                  <td className="px-6 py-3 text-xs text-ink-secondary whitespace-nowrap tabular-nums">
                     {formatWatDateTime(tx.transactionTimestampIso)}
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-ink-primary whitespace-nowrap">
@@ -622,25 +636,29 @@ export function CompanyProfileView({
                   <td className="px-4 py-3">
                     <TxTypeBadge txType={tx.txType} />
                   </td>
-                  <td className="px-4 py-3 text-ink-primary">{tx.counterparty}</td>
+                  <td className="px-4 py-3 text-[13px] text-ink-primary">
+                    {tx.counterparty}
+                  </td>
                   <td
-                    className={`px-4 py-3 text-right font-medium whitespace-nowrap ${
+                    className={`px-4 py-3 text-right text-[13px] font-semibold whitespace-nowrap ${
                       tx.txType === "credit" ? "text-status-healthy" : "text-ink-primary"
                     }`}
                   >
-                    {tx.txType === "credit" ? "+" : "-"}
-                    {formatNgn(tx.amountKobo)}
+                    <MoneyAmount
+                      kobo={tx.txType === "credit" ? tx.amountKobo : -tx.amountKobo}
+                      showSign
+                    />
                   </td>
-                  <td className="px-4 py-3 text-right text-ink-primary whitespace-nowrap">
-                    {formatNgn(tx.estimatedBalanceAfterKobo)}
+                  <td className="px-4 py-3 text-right text-[13px] text-ink-primary whitespace-nowrap">
+                    <MoneyAmount kobo={tx.estimatedBalanceAfterKobo} />
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-6 py-3 text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => setSelectedEmailId(tx.rawEmailId)}
-                      className="text-xs font-medium text-brand-primary hover:underline cursor-pointer"
+                      className="text-xs font-medium text-brand-accent hover:underline cursor-pointer"
                     >
-                      Email
+                      View email
                     </button>
                   </td>
                 </tr>

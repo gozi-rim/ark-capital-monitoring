@@ -2,17 +2,15 @@
 
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  FileText,
-  MessageSquarePlus,
-  RotateCcw,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, FileText, RotateCcw } from "lucide-react";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import { AlertStatusBadge, SeverityBadge } from "@/components/shared/StatusBadge";
 import type { AlertWithDetails } from "@/lib/finance/queries";
-import { formatWatDateTime, RISK_RULE_LABELS } from "@/lib/format/display";
+import {
+  cleanDisplayText,
+  formatWatDateTime,
+  RISK_RULE_LABELS,
+} from "@/lib/format/display";
 import { formatNgn } from "@/lib/ingestion/money";
 import type { AlertObservationRow } from "@/lib/types/database";
 
@@ -26,7 +24,7 @@ function formatTriggerValue(key: string, val: unknown): string {
   if (typeof val === "boolean") {
     return val ? "Yes" : "No";
   }
-  return String(val);
+  return cleanDisplayText(String(val));
 }
 
 function formatTriggerLabel(key: string): string {
@@ -90,6 +88,7 @@ export function RiskAlertsWorkspace({
 
   const counts = useMemo(() => {
     return {
+      all: alerts.length,
       open: alerts.filter((a) => a.status === "open").length,
       highOpen: alerts.filter((a) => a.status === "open" && a.severity === "high").length,
       mediumOpen: alerts.filter((a) => a.status === "open" && a.severity === "medium").length,
@@ -128,7 +127,7 @@ export function RiskAlertsWorkspace({
       );
       setObservation("");
       setActionTaken("");
-      setFeedback({ type: "ok", text: "Investigation observation logged." });
+      setFeedback({ type: "ok", text: "Observation saved." });
     } catch (err) {
       setFeedback({
         type: "err",
@@ -191,8 +190,8 @@ export function RiskAlertsWorkspace({
         type: "ok",
         text:
           targetStatus === "resolved"
-            ? "Alert marked as resolved with audit timestamp."
-            : "Alert reopened for monitoring review.",
+            ? "Alert marked resolved."
+            : "Alert reopened.",
       });
     } catch (err) {
       setFeedback({
@@ -205,104 +204,101 @@ export function RiskAlertsWorkspace({
   }
 
   return (
-    <div className="space-y-5">
-      {/* Status KPI Row */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
-        <div className="bg-surface-card border border-border-subtle rounded-md px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-ink-muted">Open Alerts</p>
-          <p className="mt-0.5 text-xl font-semibold text-ink-primary">{counts.open}</p>
-        </div>
-        <div className="bg-surface-card border border-border-subtle rounded-md px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-ink-muted">
-            High Severity (Open)
-          </p>
-          <p className="mt-0.5 text-xl font-semibold text-status-critical">
-            {counts.highOpen}
-          </p>
-        </div>
-        <div className="bg-surface-card border border-border-subtle rounded-md px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-ink-muted">
-            Medium Severity (Open)
-          </p>
-          <p className="mt-0.5 text-xl font-semibold text-status-warning">
-            {counts.mediumOpen}
-          </p>
-        </div>
-        <div className="bg-surface-card border border-border-subtle rounded-md px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-ink-muted">Resolved</p>
-          <p className="mt-0.5 text-xl font-semibold text-status-healthy">
-            {counts.resolved}
-          </p>
-        </div>
-      </section>
-
-      {/* Filters */}
-      <section className="bg-surface-card border border-border-subtle rounded-lg p-4 flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-md border border-border-subtle bg-surface-subtle p-0.5">
-          {(["all", "open", "resolved"] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setStatusFilter(tab)}
-              className={`px-3 py-1.5 text-xs font-medium rounded capitalize cursor-pointer ${
-                statusFilter === tab
-                  ? "bg-surface-card text-ink-primary border border-border-subtle"
-                  : "text-ink-secondary hover:text-ink-primary"
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
+    <div className="space-y-6">
+      {/* Underline Status Tabs + Compact Filters */}
+      <div className="border-b border-border-subtle flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="flex items-center gap-6 overflow-x-auto">
+          {(
+            [
+              { key: "all", label: "All", count: counts.all },
+              { key: "open", label: "Open", count: counts.open },
+              { key: "resolved", label: "Resolved", count: counts.resolved },
+            ] as const
+          ).map((tab) => {
+            const active = statusFilter === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setStatusFilter(tab.key)}
+                className={`relative pb-3 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  active ? "text-brand-primary" : "text-ink-muted hover:text-ink-primary"
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="ml-1.5 text-xs tabular-nums text-ink-muted">
+                  {tab.count}
+                </span>
+                {active && (
+                  <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-brand-primary rounded-full" />
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        <select
-          value={companyFilter}
-          onChange={(e) => setCompanyFilter(e.target.value)}
-          className="px-3 py-1.5 text-xs font-medium rounded-md border border-border-subtle bg-surface-card text-ink-primary"
-        >
-          <option value="all">All companies</option>
-          {companies.map(([slug, name]) => (
-            <option key={slug} value={slug}>
-              {name}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2 pb-2.5 lg:pb-2">
+          <span className="text-xs text-ink-muted tabular-nums mr-1 hidden xl:inline">
+            <span className="text-status-critical font-medium">{counts.highOpen} high</span>
+            {" · "}
+            <span className="text-status-warning font-medium">
+              {counts.mediumOpen} medium
+            </span>
+          </span>
 
-        <select
-          value={severityFilter}
-          onChange={(e) => setSeverityFilter(e.target.value)}
-          className="px-3 py-1.5 text-xs font-medium rounded-md border border-border-subtle bg-surface-card text-ink-primary"
-        >
-          <option value="all">All severities</option>
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
-        </select>
+          <select
+            aria-label="Company"
+            value={companyFilter}
+            onChange={(e) => setCompanyFilter(e.target.value)}
+            className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
+          >
+            <option value="all">All companies</option>
+            {companies.map(([slug, name]) => (
+              <option key={slug} value={slug}>
+                {name}
+              </option>
+            ))}
+          </select>
 
-        <select
-          value={ruleFilter}
-          onChange={(e) => setRuleFilter(e.target.value)}
-          className="px-3 py-1.5 text-xs font-medium rounded-md border border-border-subtle bg-surface-card text-ink-primary"
-        >
-          <option value="all">All rule types</option>
-          {Object.entries(RISK_RULE_LABELS).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </section>
+          <select
+            aria-label="Severity"
+            value={severityFilter}
+            onChange={(e) => setSeverityFilter(e.target.value)}
+            className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
+          >
+            <option value="all">All severities</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+
+          <select
+            aria-label="Rule"
+            value={ruleFilter}
+            onChange={(e) => setRuleFilter(e.target.value)}
+            className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
+          >
+            <option value="all">All rules</option>
+            {Object.entries(RISK_RULE_LABELS).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
       {/* Master-Detail Investigation Panel */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-5 bg-surface-card border border-border-subtle rounded-lg overflow-hidden max-h-[720px] flex flex-col">
-          <div className="px-4 py-3 border-b border-border-subtle text-xs font-medium uppercase tracking-wider text-ink-secondary">
-            Alert Queue ({filteredAlerts.length})
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-5 bg-white border border-border-subtle rounded-xl overflow-hidden max-h-[740px] flex flex-col">
+          <div className="px-4 py-3 border-b border-border-subtle flex items-center justify-between text-xs text-ink-muted">
+            <span className="font-medium">Alert queue</span>
+            <span className="tabular-nums">{filteredAlerts.length}</span>
           </div>
           <div className="divide-y divide-border-subtle overflow-y-auto flex-1">
             {filteredAlerts.length === 0 ? (
               <p className="px-4 py-10 text-center text-sm text-ink-muted">
-                No alerts match the selected filters.
+                No alerts match these filters.
               </p>
             ) : (
               filteredAlerts.map((alert) => {
@@ -315,25 +311,32 @@ export function RiskAlertsWorkspace({
                       setSelectedId(alert.id);
                       setFeedback(null);
                     }}
-                    className={`w-full px-4 py-3.5 text-left transition-colors cursor-pointer ${
-                      isSelected ? "bg-brand-primary-soft" : "hover:bg-surface-subtle/60"
+                    className={`w-full px-4 py-3.5 text-left transition-colors cursor-pointer border-l-2 ${
+                      isSelected
+                        ? "bg-brand-primary-soft/65 border-l-brand-primary"
+                        : "border-l-transparent hover:bg-surface-hover"
                     }`}
                   >
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <AlertStatusBadge status={alert.status} />
-                      <SeverityBadge severity={alert.severity} />
-                      <span className="text-xs text-ink-muted ml-auto">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <SeverityBadge severity={alert.severity} variant="dot" />
+                        <span className="text-[11px] text-ink-muted capitalize">
+                          {alert.status}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-ink-muted truncate">
                         {alert.companyName}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-sm font-medium text-ink-primary">
+                    <p className="mt-1 text-[13px] font-medium text-ink-primary">
                       {alert.title}
                     </p>
-                    <p className="mt-0.5 text-xs text-ink-secondary flex items-center justify-between gap-2">
+                    <p className="mt-0.5 text-[11px] text-ink-muted flex items-center justify-between gap-2">
                       <span>{RISK_RULE_LABELS[alert.ruleType]}</span>
                       <span className="tabular-nums">
-                        {alert.observations.length} note
-                        {alert.observations.length === 1 ? "" : "s"}
+                        {alert.observations.length > 0
+                          ? `${alert.observations.length} note${alert.observations.length === 1 ? "" : "s"}`
+                          : ""}
                       </span>
                     </p>
                   </button>
@@ -343,43 +346,43 @@ export function RiskAlertsWorkspace({
           </div>
         </div>
 
-        <div className="lg:col-span-7 bg-surface-card border border-border-subtle rounded-lg p-6">
+        <div className="lg:col-span-7 bg-white border border-border-subtle rounded-xl p-6">
           {!activeAlert ? (
             <p className="py-12 text-center text-sm text-ink-muted">
-              Select a risk alert from the queue to inspect details and log observations.
+              Select an alert to inspect evidence and log notes.
             </p>
           ) : (
             <div className="space-y-6">
-              <div className="pb-4 border-b border-border-subtle">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="pb-5 border-b border-border-subtle">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <AlertStatusBadge status={activeAlert.status} />
-                  <SeverityBadge severity={activeAlert.severity} />
-                  <span className="text-xs font-medium text-ink-secondary">
+                  <SeverityBadge severity={activeAlert.severity} variant="dot" />
+                  <span className="text-xs text-ink-muted">
                     {RISK_RULE_LABELS[activeAlert.ruleType]}
                   </span>
                   <span className="ml-auto text-xs text-ink-muted tabular-nums">
-                    Triggered {formatWatDateTime(activeAlert.triggeredAt)} WAT
+                    {formatWatDateTime(activeAlert.triggeredAt)} WAT
                   </span>
                 </div>
 
-                <h2 className="mt-3 text-lg font-semibold text-ink-primary">
+                <h2 className="mt-3 text-[18px] font-semibold tracking-[-0.015em] text-ink-primary">
                   {activeAlert.title}
                 </h2>
                 <p className="mt-1 text-xs text-ink-muted">
                   <Link
                     href={`/companies/${activeAlert.companySlug}`}
-                    className="font-medium text-brand-primary hover:underline"
+                    className="font-medium text-brand-accent hover:underline"
                   >
                     {activeAlert.companyName}
                   </Link>
-                  {activeAlert.bankLabel ? ` | ${activeAlert.bankLabel}` : ""}
+                  {activeAlert.bankLabel ? ` · ${activeAlert.bankLabel}` : ""}
                 </p>
                 <p className="mt-3 text-sm text-ink-primary leading-relaxed">
                   {activeAlert.summary}
                 </p>
 
                 {activeAlert.status === "resolved" && activeAlert.resolvedAt && (
-                  <p className="mt-3 text-xs text-status-healthy bg-status-healthy-bg border border-status-healthy-border rounded px-3 py-2">
+                  <p className="mt-3 text-xs text-status-healthy bg-status-healthy-bg rounded-lg px-3.5 py-2.5">
                     Resolved by {activeAlert.resolvedByEmail ?? "Officer"} on{" "}
                     {formatWatDateTime(activeAlert.resolvedAt)} WAT.
                   </p>
@@ -388,10 +391,10 @@ export function RiskAlertsWorkspace({
 
               {/* Trigger Metrics */}
               <div>
-                <h3 className="text-xs font-medium uppercase tracking-wider text-ink-secondary mb-2">
-                  Trigger Evidence
+                <h3 className="text-xs font-medium text-ink-muted mb-2.5">
+                  Trigger evidence
                 </h3>
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-surface-subtle rounded-md p-4 border border-border-subtle text-xs tabular-nums">
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 bg-surface-subtle/75 rounded-xl p-4 text-xs tabular-nums">
                   {Object.entries(activeAlert.triggerDetails).map(([key, val]) => (
                     <div key={key}>
                       <dt className="text-ink-muted">{formatTriggerLabel(key)}</dt>
@@ -407,7 +410,7 @@ export function RiskAlertsWorkspace({
                     <Link
                       key={ref}
                       href={`/transactions?company=${activeAlert.companySlug}`}
-                      className="font-mono text-xs px-2 py-0.5 rounded bg-surface-subtle border border-border-subtle text-ink-primary hover:border-brand-primary"
+                      className="font-mono text-[11px] px-2 py-0.5 rounded bg-brand-accent-soft text-brand-accent hover:bg-brand-primary-soft transition-colors"
                     >
                       {ref}
                     </Link>
@@ -417,10 +420,10 @@ export function RiskAlertsWorkspace({
                     <button
                       type="button"
                       onClick={() => setSelectedEmailId(activeAlert.relatedRawEmailId)}
-                      className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-border-subtle text-brand-primary hover:bg-brand-primary-soft cursor-pointer"
+                      className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle transition-colors cursor-pointer"
                     >
-                      <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      <span>Inspect Source Email</span>
+                      <FileText className="h-3.5 w-3.5" strokeWidth={1.65} />
+                      <span>Inspect source email</span>
                     </button>
                   )}
                 </div>
@@ -428,27 +431,29 @@ export function RiskAlertsWorkspace({
 
               {/* Observations Log */}
               <div>
-                <h3 className="text-xs font-medium uppercase tracking-wider text-ink-secondary mb-2">
-                  Investigation Observations ({activeAlert.observations.length})
+                <h3 className="text-xs font-medium text-ink-muted mb-2.5">
+                  Observations ({activeAlert.observations.length})
                 </h3>
                 {activeAlert.observations.length === 0 ? (
-                  <p className="text-xs text-ink-muted py-2">
-                    No observations logged yet for this alert.
-                  </p>
+                  <p className="text-xs text-ink-muted py-1">No notes logged yet.</p>
                 ) : (
                   <div className="space-y-2.5">
                     {activeAlert.observations.map((obs) => (
                       <div
                         key={obs.id}
-                        className="p-3 rounded-md border border-border-subtle bg-surface-subtle/60 text-sm"
+                        className="p-3.5 rounded-xl bg-surface-subtle/75 text-sm"
                       >
                         <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-                          <span className="font-mono">{obs.author_email}</span>
+                          <span className="font-mono text-[11px]">
+                            {obs.author_email}
+                          </span>
                           <span className="tabular-nums">
                             {formatWatDateTime(obs.created_at)}
                           </span>
                         </div>
-                        <p className="mt-1.5 text-ink-primary">{obs.observation}</p>
+                        <p className="mt-1.5 text-[13px] text-ink-primary">
+                          {obs.observation}
+                        </p>
                         {obs.action_taken && (
                           <p className="mt-1 text-xs text-ink-secondary">
                             Action: {obs.action_taken}
@@ -462,16 +467,16 @@ export function RiskAlertsWorkspace({
 
               {feedback && (
                 <div
-                  className={`p-3 rounded-md border text-xs flex items-start gap-2 ${
+                  className={`p-3 rounded-lg text-xs flex items-start gap-2 ${
                     feedback.type === "ok"
-                      ? "bg-status-healthy-bg text-status-healthy border-status-healthy-border"
-                      : "bg-status-critical-bg text-status-critical border-status-critical-border"
+                      ? "bg-status-healthy-bg text-status-healthy"
+                      : "bg-status-critical-bg text-status-critical"
                   }`}
                 >
                   {feedback.type === "ok" ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.65} />
                   ) : (
-                    <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.65} />
                   )}
                   <p>{feedback.text}</p>
                 </div>
@@ -480,43 +485,42 @@ export function RiskAlertsWorkspace({
               {/* Observation & Resolution Form */}
               <form
                 onSubmit={handleAddObservation}
-                className="pt-4 border-t border-border-subtle space-y-3"
+                className="pt-5 border-t border-border-subtle space-y-3.5"
               >
                 <div>
-                  <label className="block text-xs font-medium text-ink-secondary mb-1">
-                    Monitoring Observation / Resolution Note
+                  <label className="block text-xs font-medium text-ink-secondary mb-1.5">
+                    Observation or resolution note
                   </label>
                   <textarea
                     rows={3}
                     required
                     value={observation}
                     onChange={(e) => setObservation(e.target.value)}
-                    placeholder="Record your verification findings or counterparty confirmation..."
-                    className="w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary"
+                    placeholder="Record verification findings or counterparty confirmation..."
+                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-border-strong/80 bg-white text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-ink-secondary mb-1">
-                    Action Taken (Optional)
+                  <label className="block text-xs font-medium text-ink-secondary mb-1.5">
+                    Action taken (optional)
                   </label>
                   <input
                     type="text"
                     value={actionTaken}
                     onChange={(e) => setActionTaken(e.target.value)}
-                    placeholder="Example: Contacted finance lead to confirm transfer authorization"
-                    className="w-full px-3 py-2 text-sm rounded-md border border-border-subtle bg-surface-card text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary"
+                    placeholder="Example: Confirmed authorization with finance lead"
+                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-border-strong/80 bg-white text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <button
                     type="submit"
                     disabled={submittingObs}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md border border-border-subtle bg-surface-card text-ink-primary hover:bg-surface-subtle disabled:opacity-60 cursor-pointer"
+                    className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle disabled:opacity-60 transition-colors cursor-pointer"
                   >
-                    <MessageSquarePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    <span>{submittingObs ? "Saving..." : "Log Observation"}</span>
+                    {submittingObs ? "Saving..." : "Log observation"}
                   </button>
 
                   {activeAlert.status === "open" ? (
@@ -524,20 +528,19 @@ export function RiskAlertsWorkspace({
                       type="button"
                       disabled={updatingStatus}
                       onClick={() => void handleStatusToggle("resolved")}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 cursor-pointer"
+                      className="inline-flex items-center px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      <span>{updatingStatus ? "Updating..." : "Mark as Resolved"}</span>
+                      {updatingStatus ? "Updating..." : "Mark resolved"}
                     </button>
                   ) : (
                     <button
                       type="button"
                       disabled={updatingStatus}
                       onClick={() => void handleStatusToggle("open")}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md border border-status-warning-border bg-status-warning-bg text-status-warning hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-status-warning-bg text-status-warning hover:opacity-90 disabled:opacity-60 transition-colors cursor-pointer"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      <span>{updatingStatus ? "Updating..." : "Reopen Alert"}</span>
+                      <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.65} />
+                      <span>{updatingStatus ? "Updating..." : "Reopen alert"}</span>
                     </button>
                   )}
                 </div>
