@@ -98,7 +98,7 @@ export function RawEmailDrawer({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-white h-full overflow-y-auto border-l border-border-subtle shadow-2xl p-6 sm:p-7 motion-drawer-right"
+        className="w-full max-w-2xl bg-white h-full overflow-y-auto border-l border-border-subtle shadow-[0_24px_60px_-24px_rgba(11,21,39,0.28)] p-6 sm:p-7 motion-drawer-right"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-border-subtle">

@@ -46,7 +46,7 @@ function DarkCalloutTooltip({
   const point = payload[0]?.payload;
 
   return (
-    <div className="bg-[#0b1527] text-white rounded-lg px-3.5 py-2.5 text-xs shadow-lg border border-white/10 tabular-nums min-w-[180px]">
+    <div className="bg-[#0b1527] text-white rounded-lg px-3.5 py-2.5 text-xs shadow-[0_10px_28px_-12px_rgba(11,21,39,0.35)] border border-white/10 tabular-nums min-w-[180px]">
       <p className="text-[11px] font-medium text-[#94a3b8] mb-2">
         {label ? formatWatShortDate(label) : ""}
       </p>

@@ -228,7 +228,7 @@ export function AppShell({
           onClick={() => setMobileMenuOpen(false)}
         >
           <aside
-            className="w-[264px] max-w-[85vw] bg-surface-sidebar h-full flex flex-col border-r border-border-subtle shadow-2xl motion-drawer-left"
+            className="w-[264px] max-w-[85vw] bg-surface-sidebar h-full flex flex-col border-r border-border-subtle shadow-[0_24px_60px_-24px_rgba(11,21,39,0.28)] motion-drawer-left"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="h-16 px-5 flex items-center justify-between border-b border-border-subtle shrink-0">
