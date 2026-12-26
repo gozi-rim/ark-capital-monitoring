@@ -23,7 +23,7 @@ export default async function IngestionPage() {
           Ingestion
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Upload .csv or .mbox bank exports and inspect email dispositions.
+          Upload .csv or .mbox bank exports and review email classifications.
         </p>
       </div>
       <UploadBatchPanel supabaseConfigured={configured} />

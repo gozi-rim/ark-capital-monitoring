@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { looksLikeHtml, sanitizeEmailHtml } from "@/lib/ingestion/sanitize";
+import {
+  htmlToPlainText,
+  looksLikeHtml,
+  sanitizeEmailHtml,
+} from "@/lib/ingestion/sanitize";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -22,7 +26,7 @@ export async function GET(
   const { id } = await context.params;
   const parsed = idSchema.safeParse(id);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid raw email identifier." }, { status: 400 });
+    return NextResponse.json({ error: "Invalid email identifier." }, { status: 400 });
   }
 
   try {
@@ -47,7 +51,7 @@ export async function GET(
     }
 
     if (!emailRecord) {
-      return NextResponse.json({ error: "Raw email record not found." }, { status: 404 });
+      return NextResponse.json({ error: "Email notification not found." }, { status: 404 });
     }
 
     const rawBody = (emailRecord.raw_body as string) ?? "";
@@ -59,12 +63,13 @@ export async function GET(
         ...emailRecord,
         is_html: isHtml,
         sanitized_html: isHtml ? sanitizeEmailHtml(rawBody) : null,
+        plain_text: isHtml ? htmlToPlainText(rawBody) : rawBody.trim(),
       },
       { status: 200 }
     );
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "Failed to load raw email source.";
+      error instanceof Error ? error.message : "Unable to load email notification.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

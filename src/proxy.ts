@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 const PROTECTED_PREFIXES = [
-  "/",
+  "/dashboard",
   "/ingestion",
   "/transactions",
   "/companies",
@@ -12,13 +12,11 @@ const PROTECTED_PREFIXES = [
 ];
 
 function isProtectedPath(pathname: string): boolean {
-  if (pathname === "/login" || pathname.startsWith("/api/")) {
+  if (pathname === "/" || pathname === "/login" || pathname.startsWith("/api/")) {
     return false;
   }
-  return PROTECTED_PREFIXES.some((prefix) =>
-    prefix === "/"
-      ? pathname === "/"
-      : pathname === prefix || pathname.startsWith(`${prefix}/`)
+  return PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 }
 
@@ -64,10 +62,10 @@ export async function proxy(request: NextRequest) {
   }
 
   if (user && pathname === "/login") {
-    const homeUrl = request.nextUrl.clone();
-    homeUrl.pathname = "/";
-    homeUrl.search = "";
-    return NextResponse.redirect(homeUrl);
+    const dashboardUrl = request.nextUrl.clone();
+    dashboardUrl.pathname = "/dashboard";
+    dashboardUrl.search = "";
+    return NextResponse.redirect(dashboardUrl);
   }
 
   return response;

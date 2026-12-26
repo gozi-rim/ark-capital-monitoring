@@ -116,7 +116,7 @@ function ReferenceLinks({
             type="button"
             onClick={() => onSelectEmail(emailId)}
             className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-brand-accent-soft text-brand-accent hover:bg-brand-primary-soft transition-colors cursor-pointer"
-            title="Inspect original bank email"
+            title="View email notification"
           >
             {ref}
           </button>

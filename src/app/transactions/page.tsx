@@ -36,7 +36,7 @@ export default async function TransactionsPage({
           Transactions
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Posted bank transactions with source email traceability.
+          Posted bank transactions linked to their original bank notifications.
         </p>
       </div>
       <TransactionRegister

@@ -57,7 +57,7 @@ function getInitials(name: string | null | undefined, email: string | null): str
 }
 
 const NAV_ITEMS = [
-  { href: "/", label: "Overview", icon: LayoutGrid },
+  { href: "/dashboard", label: "Overview", icon: LayoutGrid },
   { href: "/companies", label: "Companies", icon: Building2 },
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { href: "/alerts", label: "Risk Alerts", icon: ShieldAlert },
@@ -93,7 +93,7 @@ export function AppShell({
 
   async function handleSignOut() {
     await fetch("/api/auth/signout", { method: "POST" });
-    router.push("/login");
+    router.push("/");
     router.refresh();
   }
 
@@ -101,8 +101,8 @@ export function AppShell({
     return NAV_ITEMS.map((item) => {
       const Icon = item.icon;
       const isActive =
-        item.href === "/"
-          ? pathname === "/"
+        item.href === "/dashboard"
+          ? pathname === "/dashboard"
           : pathname === item.href || pathname.startsWith(`${item.href}/`);
       const isCompanies = item.href === "/companies";
       const isAlerts = item.href === "/alerts";
@@ -212,7 +212,7 @@ export function AppShell({
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-[236px] shrink-0 flex-col bg-surface-sidebar border-r border-border-subtle sticky top-0 h-screen">
         <div className="h-16 px-5 flex items-center gap-2.5 shrink-0">
-          <Link href="/" className="flex items-center gap-2.5">
+          <Link href="/dashboard" className="flex items-center gap-2.5">
             <ArkMark />
             <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink-primary">
               Ark Capital
@@ -258,7 +258,7 @@ export function AppShell({
           >
             <div className="h-16 px-5 flex items-center justify-between border-b border-border-subtle shrink-0">
               <Link
-                href="/"
+                href="/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center gap-2.5"
               >
@@ -318,7 +318,7 @@ export function AppShell({
             >
               <Menu className="h-4 w-4" strokeWidth={1.65} />
             </button>
-            <Link href="/" className="md:hidden flex items-center gap-2 shrink-0">
+            <Link href="/dashboard" className="md:hidden flex items-center gap-2 shrink-0">
               <ArkMark />
               <span className="text-[14px] font-semibold tracking-[-0.02em] text-ink-primary">
                 Ark Capital

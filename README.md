@@ -44,14 +44,16 @@ Sorted strictly by `(transaction_timestamp ASC, reference ASC)` within each acco
 | Period Minimum Balance | ₦395,000.00 (`TXN026`) | ₦9,280,000.00 (`HB021`) | N/A |
 | Baseline Open Risk Alerts | 17 | 7 | 24 |
 
-## 8-Step Monitoring Officer Workflow
+## Routes & 8-Step Monitoring Officer Workflow
+
+The public landing page is served at `/` and sign-in is at `/login`.
 
 | Step | Action | Route |
 | :--- | :--- | :--- |
-| 1 | Upload raw `.csv` or `.mbox` notification exports | `/ingestion` |
-| 2 | Review batch disposition counts, exceptions, and raw email sources | `/ingestion` |
+| 1 | Upload `.csv` or `.mbox` notification exports | `/ingestion` |
+| 2 | Review batch disposition counts, exceptions, and email notifications | `/ingestion` |
 | 3 | Access individual company profiles, reconciliation, and risk thresholds | `/companies`, `/companies/[slug]` |
-| 4 | Monitor portfolio-wide balances, daily cash flows, and recent activity | `/` |
+| 4 | Monitor portfolio-wide balances, daily cash flows, and recent activity | `/dashboard` |
 | 5 | Identify and investigate automated risk alerts with trigger evidence | `/alerts` |
 | 6 | Generate grounded AI briefs (with clickable citations and `.md` export) and ask Q&A | `/intelligence`, `/companies/[slug]` |
 | 7 | Log monitoring observations, actions taken, and mark alerts resolved | `/alerts` |

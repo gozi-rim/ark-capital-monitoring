@@ -390,7 +390,7 @@ export function UploadBatchPanel({
                       {item.extracted_reference ?? "N/A"}
                     </td>
                     <td className="px-3 py-3 text-[13px] text-ink-primary min-w-[260px]">
-                      {item.subject}
+                      {cleanDisplayText(item.subject)}
                     </td>
                     <td className="px-4 py-3 text-xs text-ink-secondary max-w-sm">
                       {cleanDisplayText(item.disposition_reason)}

@@ -579,7 +579,7 @@ export function CompanyProfileView({
                     <span className="font-mono text-xs mr-2 text-ink-muted">
                       {item.reference ?? "N/A"}
                     </span>
-                    {item.subject}
+                    {cleanDisplayText(item.subject)}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-secondary">
                     {cleanDisplayText(item.reason)}

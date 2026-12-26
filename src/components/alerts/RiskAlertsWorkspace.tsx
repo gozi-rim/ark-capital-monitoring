@@ -14,12 +14,59 @@ import {
 import { formatNgn } from "@/lib/ingestion/money";
 import type { AlertObservationRow } from "@/lib/types/database";
 
+const TRIGGER_DETAIL_LABELS: Record<string, string> = {
+  date: "Date",
+  reference: "Reference",
+  counterparty: "Counterparty",
+  description: "Description",
+  statusRaw: "Bank status",
+  thresholdKobo: "Threshold",
+  minBalanceKobo: "Lowest balance",
+  shortfallKobo: "Shortfall",
+  closingBalanceKobo: "Day closing balance",
+  breachTxnCount: "Breach transactions",
+  minBalanceRef: "Lowest balance ref",
+  currentClosingBalanceKobo: "Current balance",
+  currentlyBelowFloor: "Currently below floor",
+  amountKobo: "Amount",
+  excessKobo: "Amount above threshold",
+  estimatedBalanceAfterKobo: "Balance after transfer",
+  startDate: "Start date",
+  endDate: "End date",
+  consecutiveDays: "Consecutive days",
+  cumulativeNetKobo: "Cumulative net flow",
+  totalInflowsKobo: "Total inflows",
+  totalOutflowsKobo: "Total outflows",
+  endingBalanceKobo: "Ending balance",
+  totalAmountKobo: "Total to counterparty",
+  sharePct: "Share of outflows",
+  thresholdPct: "Threshold",
+  transactionCount: "Transactions",
+  dayOutflowsKobo: "Day outflows",
+  averageDailyOutflowKobo: "Daily average outflow",
+  multiplier: "Multiple of average",
+  thresholdMultiplier: "Threshold",
+  dayInflowsKobo: "Day inflows",
+  trailingThreeDayAvgKobo: "Prior 3-day average",
+  ratioPct: "Share of prior average",
+  reportedBalanceKobo: "Reported balance",
+  discrepancyKobo: "Variance",
+};
+
 function formatTriggerValue(key: string, val: unknown): string {
   if (val === null || val === undefined) {
     return "N/A";
   }
-  if (typeof val === "number" && key.toLowerCase().includes("kobo")) {
-    return formatNgn(Math.round(val));
+  if (typeof val === "number") {
+    if (key.toLowerCase().includes("kobo")) {
+      return formatNgn(Math.round(val));
+    }
+    if (key.endsWith("Pct")) {
+      return `${val}%`;
+    }
+    if (key === "multiplier" || key === "thresholdMultiplier") {
+      return `${val}x`;
+    }
   }
   if (typeof val === "boolean") {
     return val ? "Yes" : "No";
@@ -28,6 +75,9 @@ function formatTriggerValue(key: string, val: unknown): string {
 }
 
 function formatTriggerLabel(key: string): string {
+  if (key in TRIGGER_DETAIL_LABELS) {
+    return TRIGGER_DETAIL_LABELS[key];
+  }
   return key
     .replace(/Kobo$/, "")
     .replace(/([A-Z])/g, " $1")
@@ -423,7 +473,7 @@ export function RiskAlertsWorkspace({
                       className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle transition-colors cursor-pointer"
                     >
                       <FileText className="h-3.5 w-3.5" strokeWidth={1.65} />
-                      <span>Inspect source email</span>
+                      <span>View email</span>
                     </button>
                   )}
                 </div>
