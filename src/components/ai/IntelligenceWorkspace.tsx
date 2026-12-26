@@ -31,13 +31,11 @@ function buildMarkdownReport(
   title: string,
   briefData: VerifiedFinancialBrief
 ): string {
-  const { brief, grounding, modelName, generatedAt } = briefData;
+  const { brief, generatedAt } = briefData;
   const lines: string[] = [
     `# ${title}`,
     "",
     `Generated: ${formatWatDateTime(generatedAt)} WAT`,
-    `Model: ${modelName}`,
-    `Grounding audit: ${grounding.verifiedRefsCount} verified citations (${grounding.grounded ? "all verified" : `${grounding.unverifiedRefsRemoved.length} unverified references removed`})`,
     "",
     "## Executive Summary",
     brief.executiveSummary,
@@ -421,8 +419,7 @@ export function IntelligenceWorkspace({
               </h2>
               {briefData && (
                 <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
-                  Updated {formatWatDateTime(briefData.generatedAt)} WAT ·{" "}
-                  {briefData.grounding.verifiedRefsCount} cited references
+                  Updated {formatWatDateTime(briefData.generatedAt)} WAT
                 </p>
               )}
             </div>
@@ -631,15 +628,8 @@ export function IntelligenceWorkspace({
               </section>
 
               {/* Footer */}
-              <footer className="bg-surface-sidebar px-6 py-4 text-xs text-ink-muted space-y-1.5">
+              <footer className="bg-surface-sidebar px-6 py-4 text-xs text-ink-muted">
                 <p className="leading-relaxed">{briefData.brief.dataLimitationsNote}</p>
-                <p className="font-mono text-[11px] tabular-nums">
-                  {briefData.grounding.verifiedRefsCount} references verified against ledger
-                  {briefData.grounding.unverifiedRefsRemoved.length > 0
-                    ? ` (${briefData.grounding.unverifiedRefsRemoved.length} stripped)`
-                    : ""}{" "}
-                  · {briefData.modelName} · {briefData.cached ? "Cached" : "Fresh"}
-                </p>
               </footer>
             </article>
           )}
@@ -782,12 +772,7 @@ export function IntelligenceWorkspace({
                     </div>
                   )}
 
-                  <p className="text-[11px] font-mono text-ink-muted tabular-nums">
-                    {entry.response.grounding.verifiedRefsCount} references verified
-                    {entry.response.grounding.unverifiedRefsRemoved.length > 0
-                      ? ` (${entry.response.grounding.unverifiedRefsRemoved.length} stripped)`
-                      : ""}{" "}
-                    · {entry.response.modelName} ·{" "}
+                  <p className="text-xs text-ink-muted tabular-nums">
                     {formatWatDateTime(entry.response.generatedAt)} WAT
                   </p>
                 </article>

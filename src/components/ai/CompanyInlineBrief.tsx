@@ -187,8 +187,7 @@ export function CompanyInlineBrief({
             )}
 
             <p className="pt-3 border-t border-border-subtle text-xs text-ink-muted tabular-nums">
-              {briefData.grounding.verifiedRefsCount} cited transactions · Updated{" "}
-              {formatWatDateTime(briefData.generatedAt)} WAT
+              Updated {formatWatDateTime(briefData.generatedAt)} WAT
             </p>
           </>
         )}

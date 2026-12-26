@@ -8,6 +8,7 @@ import {
   Bell,
   BookOpenText,
   Building2,
+  ChevronDown,
   LayoutGrid,
   LogOut,
   Menu,
@@ -80,6 +81,9 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [companiesExpanded, setCompaniesExpanded] = useState(
+    () => pathname === "/companies" || pathname.startsWith("/companies/")
+  );
 
   const companies = navData?.companies ?? [];
   const openAlertsCount = navData?.openAlertsCount ?? 0;
@@ -104,29 +108,87 @@ export function AppShell({
       const isAlerts = item.href === "/alerts";
       const isCompanyDetail = pathname.startsWith("/companies/");
 
+      if (isCompanies && companies.length > 0) {
+        const highlightParent = isActive && !isCompanyDetail;
+        return (
+          <div key={item.href}>
+            <div
+              className={`flex items-center justify-between rounded-lg transition-colors ${
+                highlightParent
+                  ? "bg-brand-primary-soft text-brand-primary font-semibold"
+                  : isActive
+                    ? "text-ink-primary font-semibold hover:bg-surface-subtle"
+                    : "text-ink-secondary font-medium hover:bg-surface-subtle hover:text-ink-primary"
+              }`}
+            >
+              <Link
+                href={item.href}
+                onClick={onNavigate}
+                className="flex-1 flex items-center gap-2.5 pl-3 pr-1 py-2 text-[13px] min-w-0"
+              >
+                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.65} />
+                <span className="truncate">{item.label}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setCompaniesExpanded((prev) => !prev)}
+                aria-expanded={companiesExpanded}
+                aria-label={companiesExpanded ? "Collapse companies" : "Expand companies"}
+                className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-2 text-ink-muted hover:text-ink-primary transition-colors cursor-pointer shrink-0"
+              >
+                <span className="text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded-md bg-surface-subtle text-ink-muted">
+                  {companies.length}
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                    companiesExpanded ? "rotate-180" : ""
+                  }`}
+                  strokeWidth={1.65}
+                />
+              </button>
+            </div>
+
+            {companiesExpanded && (
+              <div className="mt-0.5 space-y-0.5 pl-9 pr-2 pb-1">
+                {companies.map((company) => {
+                  const companyHref = `/companies/${company.slug}`;
+                  const activeCompany = pathname === companyHref;
+                  return (
+                    <Link
+                      key={company.slug}
+                      href={companyHref}
+                      onClick={onNavigate}
+                      className={`block py-1.5 text-[12.5px] truncate transition-colors ${
+                        activeCompany
+                          ? "font-semibold text-brand-primary"
+                          : "text-ink-muted hover:text-ink-primary"
+                      }`}
+                    >
+                      {company.name}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      }
+
       return (
         <div key={item.href}>
           <Link
             href={item.href}
             onClick={onNavigate}
             className={`flex items-center justify-between gap-2 px-3 py-2 text-[13px] rounded-lg transition-colors ${
-              isActive && !(isCompanies && isCompanyDetail)
+              isActive
                 ? "bg-brand-primary-soft text-brand-primary font-semibold"
-                : isActive
-                  ? "text-ink-primary font-semibold hover:bg-surface-subtle"
-                  : "text-ink-secondary font-medium hover:bg-surface-subtle hover:text-ink-primary"
+                : "text-ink-secondary font-medium hover:bg-surface-subtle hover:text-ink-primary"
             }`}
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <Icon className="h-4 w-4 shrink-0" strokeWidth={1.65} />
               <span className="truncate">{item.label}</span>
             </span>
-
-            {isCompanies && companies.length > 0 && (
-              <span className="text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded-md bg-surface-subtle text-ink-muted">
-                {companies.length}
-              </span>
-            )}
 
             {isAlerts && openAlertsCount > 0 && (
               <span
@@ -140,29 +202,6 @@ export function AppShell({
               </span>
             )}
           </Link>
-
-          {isCompanies && companies.length > 0 && (
-            <div className="mt-0.5 space-y-0.5 pl-9 pr-2 pb-1">
-              {companies.map((company) => {
-                const companyHref = `/companies/${company.slug}`;
-                const activeCompany = pathname === companyHref;
-                return (
-                  <Link
-                    key={company.slug}
-                    href={companyHref}
-                    onClick={onNavigate}
-                    className={`block py-1.5 text-[12.5px] truncate transition-colors ${
-                      activeCompany
-                        ? "font-semibold text-brand-primary"
-                        : "text-ink-muted hover:text-ink-primary"
-                    }`}
-                  >
-                    {company.name}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
         </div>
       );
     });
