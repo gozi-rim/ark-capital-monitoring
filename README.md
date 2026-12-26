@@ -106,7 +106,19 @@ Upload [`tests/fixtures/synthetic_incremental_batch.csv`](./tests/fixtures/synth
 
 ## Actual Development Hours
 
-Total active AI-assisted engineering time: **3.0 hours** (1.50 hours core MVP build plus 1.50 hours post-MVP design, AI failover, and landing page refinement).
+Total development time: **7.0 hours**, comprising **4.0 hours** of human-only engineering, product direction, infrastructure setup, and live verification plus **3.0 hours** of active AI-assisted implementation (1.50 hours core MVP build and 1.50 hours post-MVP design, AI failover, and landing page refinement).
+
+### Human-Only Engineering, Direction & Verification (4.00 hrs)
+
+| Activity | Scope | Time Spent |
+| :--- | :--- | ---: |
+| Requirements & Architecture Review | Reviewing the assessment specification and 200-email export, setting financial reconciliation and RLS acceptance criteria, approving schema and risk rule definitions | 1.00 hr |
+| Cloud Accounts & Environment Setup | Provisioning Supabase, GitHub, Vercel, and LLM provider accounts (Cerebras Cloud, NVIDIA NIM, Google Gemini) and configuring environment secrets | 0.75 hrs |
+| UI/UX Direction & Design Review | Auditing live interfaces, refining typography, color palette (navy-tinted ink and shadows), collapsible sidebar, landing page imagery, logo/favicon, minimal motion, and removing duplicate CTAs and AI telemetry text | 1.25 hrs |
+| Live E2E QA & Documentation Audit | Verifying Monitoring Officer and Company Analyst sessions on Vercel, checking CSV/MBOX ingestion and AI failover behavior, and auditing final documentation accuracy | 1.00 hr |
+| **Subtotal (Human-Only)** | | **4.00 hrs** |
+
+### Active AI-Assisted Implementation (3.00 hrs)
 
 | Workstream | Scope | Time Spent |
 | :--- | :--- | ---: |
@@ -115,4 +127,6 @@ Total active AI-assisted engineering time: **3.0 hours** (1.50 hours core MVP bu
 | Finance, Risk & Core UI | Integer-kobo ledger math, 8 risk rules, dashboards, company profiles, transaction register, alert workflow | 0.40 hrs |
 | Grounded AI & Initial Deploy | Context builder, Zod schemas, citation verifier, `/intelligence` workspace, initial QA and Vercel deployment | 0.55 hrs |
 | UI Redesign, AI Failover & Polish | Institutional navy design system, Cerebras and NVIDIA NIM failover, public landing page, brand assets, motion/shadow and documentation cleanup | 1.50 hrs |
-| **Total** | | **3.00 hrs** |
+| **Subtotal (AI-Assisted)** | | **3.00 hrs** |
+
+**Combined Total:** **7.00 hours**
