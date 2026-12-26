@@ -115,70 +115,73 @@ export function AppShell({
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 px-4 sm:px-6 border-b border-border-subtle bg-surface-card flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0 overflow-x-auto">
-            <span className="md:hidden text-xs font-semibold uppercase tracking-[0.12em] text-brand-primary shrink-0">
-              Ark Capital
-            </span>
-            <nav className="flex md:hidden items-center gap-1.5 text-xs">
-              {NAV_ITEMS.filter((item) => !item.phaseNote).map((item) => {
-                const isActive =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`px-2 py-1 rounded whitespace-nowrap ${
-                      isActive
-                        ? "bg-brand-primary text-white"
-                        : "text-ink-secondary hover:bg-surface-subtle"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-            <div className="hidden md:flex items-center gap-2 text-xs text-ink-secondary">
-              <span
-                className={`inline-block h-2 w-2 rounded-full ${
-                  supabaseConfigured ? "bg-status-healthy" : "bg-status-warning"
-                }`}
-              />
-              <span>
-                {supabaseConfigured
-                  ? "PostgreSQL connected"
-                  : "Database configuration pending"}
+        <header className="border-b border-border-subtle bg-surface-card">
+          <div className="h-14 md:h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="md:hidden text-xs font-semibold uppercase tracking-[0.12em] text-brand-primary shrink-0">
+                Ark Capital
               </span>
+              <div className="hidden md:flex items-center gap-2 text-xs text-ink-secondary">
+                <span
+                  className={`inline-block h-2 w-2 rounded-full ${
+                    supabaseConfigured ? "bg-status-healthy" : "bg-status-warning"
+                  }`}
+                />
+                <span>
+                  {supabaseConfigured
+                    ? "PostgreSQL connected"
+                    : "Database configuration pending"}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              {userEmail ? (
+                <>
+                  <span className="hidden sm:inline text-xs font-mono text-ink-secondary">
+                    {userEmail}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-border-subtle text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>Sign out</span>
+                  </button>
+                </>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md border border-border-subtle text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary transition-colors whitespace-nowrap"
+                >
+                  Sign in
+                </Link>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            {userEmail ? (
-              <>
-                <span className="hidden sm:inline text-xs font-mono text-ink-secondary">
-                  {userEmail}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-border-subtle text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary transition-colors cursor-pointer"
+          <nav className="flex md:hidden flex-wrap items-center gap-1.5 px-4 pb-3 text-xs">
+            {NAV_ITEMS.filter((item) => !item.phaseNote).map((item) => {
+              const isActive =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`px-2.5 py-1 rounded whitespace-nowrap ${
+                    isActive
+                      ? "bg-brand-primary text-white"
+                      : "bg-surface-subtle text-ink-secondary hover:text-ink-primary"
+                  }`}
                 >
-                  <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  <span>Sign out</span>
-                </button>
-              </>
-            ) : (
-              <Link
-                href="/login"
-                className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md border border-border-subtle text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary transition-colors"
-              >
-                Sign in
-              </Link>
-            )}
-          </div>
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">

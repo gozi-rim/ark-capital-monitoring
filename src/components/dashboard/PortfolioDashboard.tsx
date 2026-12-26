@@ -69,17 +69,17 @@ export function PortfolioDashboard({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
           <Link
             href="/ingestion"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md border border-border-subtle bg-surface-card text-ink-primary hover:bg-surface-subtle transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md border border-border-subtle bg-surface-card text-ink-primary hover:bg-surface-subtle transition-colors whitespace-nowrap"
           >
             <FileSearch className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span>Upload Export</span>
           </Link>
           <Link
             href="/alerts"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors whitespace-nowrap"
           >
             <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span>Review Alerts</span>
@@ -88,12 +88,12 @@ export function PortfolioDashboard({
       </div>
 
       {/* KPI Strip */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 tabular-nums">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 tabular-nums">
         <div className="bg-surface-card border border-border-subtle rounded-lg p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
             Est. Portfolio Balance
           </p>
-          <p className="mt-2 text-xl font-semibold text-ink-primary">
+          <p className="mt-2 text-xl font-semibold text-ink-primary whitespace-nowrap">
             {formatNgn(snapshot.totalEstimatedBalanceKobo)}
           </p>
           <p className="mt-1 text-xs text-ink-secondary">
@@ -105,7 +105,7 @@ export function PortfolioDashboard({
           <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
             Total Inflows
           </p>
-          <p className="mt-2 text-xl font-semibold text-status-healthy">
+          <p className="mt-2 text-xl font-semibold text-status-healthy whitespace-nowrap">
             {formatNgn(snapshot.totalInflowsKobo)}
           </p>
           <p className="mt-1 text-xs text-ink-secondary">
@@ -117,7 +117,7 @@ export function PortfolioDashboard({
           <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
             Total Outflows
           </p>
-          <p className="mt-2 text-xl font-semibold text-ink-primary">
+          <p className="mt-2 text-xl font-semibold text-ink-primary whitespace-nowrap">
             {formatNgn(snapshot.totalOutflowsKobo)}
           </p>
           <p className="mt-1 text-xs text-ink-secondary">
@@ -130,7 +130,7 @@ export function PortfolioDashboard({
             Net Cash Flow
           </p>
           <p
-            className={`mt-2 text-xl font-semibold ${
+            className={`mt-2 text-xl font-semibold whitespace-nowrap ${
               snapshot.netCashFlowKobo >= 0 ? "text-status-healthy" : "text-status-critical"
             }`}
           >
@@ -141,11 +141,11 @@ export function PortfolioDashboard({
           </p>
         </div>
 
-        <div className="bg-surface-card border border-border-subtle rounded-lg p-5">
+        <div className="bg-surface-card border border-border-subtle rounded-lg p-5 sm:col-span-2 lg:col-span-2">
           <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
             Open Risk Alerts
           </p>
-          <p className="mt-2 text-xl font-semibold text-ink-primary">
+          <p className="mt-2 text-xl font-semibold text-ink-primary whitespace-nowrap">
             {alertCounts.totalOpen}
           </p>
           <p className="mt-1 text-xs text-status-critical">
@@ -257,7 +257,7 @@ export function PortfolioDashboard({
                     </td>
 
                     <td
-                      className={`px-5 py-4 text-right font-medium ${
+                      className={`px-5 py-4 text-right font-medium whitespace-nowrap ${
                         company.netCashFlowKobo >= 0
                           ? "text-status-healthy"
                           : "text-status-critical"

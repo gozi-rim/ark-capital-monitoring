@@ -432,12 +432,12 @@ export function IntelligenceWorkspace({
                 transactions. All cited references are validated server-side.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
               {briefData && (
                 <button
                   type="button"
                   onClick={handleExportMarkdown}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border border-border-subtle bg-surface-card text-ink-primary hover:bg-surface-subtle transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border border-border-subtle bg-surface-card text-ink-primary hover:bg-surface-subtle transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
                   <span>Export Markdown</span>
@@ -447,7 +447,7 @@ export function IntelligenceWorkspace({
                 type="button"
                 disabled={generatingBrief || loadingBrief}
                 onClick={() => void handleGenerateBrief(Boolean(briefData))}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md bg-brand-primary text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${generatingBrief ? "animate-spin" : ""}`}

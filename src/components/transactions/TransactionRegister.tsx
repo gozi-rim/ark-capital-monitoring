@@ -254,12 +254,12 @@ export function TransactionRegister({
 
       {/* Filtered Totals Strip */}
       {data && (
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
           <div className="bg-surface-card border border-border-subtle rounded-md px-4 py-3">
             <p className="text-[11px] uppercase tracking-wider text-ink-muted">
               Matching Transactions
             </p>
-            <p className="mt-0.5 text-lg font-semibold text-ink-primary">
+            <p className="mt-0.5 text-lg font-semibold text-ink-primary whitespace-nowrap">
               {data.summary.filteredCount}
             </p>
           </div>
@@ -267,7 +267,7 @@ export function TransactionRegister({
             <p className="text-[11px] uppercase tracking-wider text-ink-muted">
               Filtered Inflows
             </p>
-            <p className="mt-0.5 text-lg font-semibold text-status-healthy">
+            <p className="mt-0.5 text-lg font-semibold text-status-healthy whitespace-nowrap">
               {formatNgn(data.summary.filteredInflowsKobo)}
             </p>
           </div>
@@ -275,7 +275,7 @@ export function TransactionRegister({
             <p className="text-[11px] uppercase tracking-wider text-ink-muted">
               Filtered Outflows
             </p>
-            <p className="mt-0.5 text-lg font-semibold text-ink-primary">
+            <p className="mt-0.5 text-lg font-semibold text-ink-primary whitespace-nowrap">
               {formatNgn(data.summary.filteredOutflowsKobo)}
             </p>
           </div>
@@ -284,7 +284,7 @@ export function TransactionRegister({
               Filtered Net Cash Flow
             </p>
             <p
-              className={`mt-0.5 text-lg font-semibold ${
+              className={`mt-0.5 text-lg font-semibold whitespace-nowrap ${
                 data.summary.filteredNetKobo >= 0
                   ? "text-status-healthy"
                   : "text-status-critical"

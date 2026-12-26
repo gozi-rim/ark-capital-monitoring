@@ -372,6 +372,12 @@ export function evaluateCompanyRiskAlerts(
       attempt.amountKobo !== null &&
       attempt.amountKobo > snapshot.estimatedCurrentBalanceKobo;
 
+    const cleanedReason = (attempt.statusRaw ?? "declined")
+      .replace(/\.?\s*No funds were debited\.?$/i, "")
+      .replace(/\s*\u2014\s*/g, ": ")
+      .replace(/\.+$/, "")
+      .trim();
+
     alerts.push({
       alertKey: `failed_debit:${snapshot.slug}:${attempt.reference ?? attempt.rawEmailId}`,
       companyId: snapshot.companyId,
@@ -379,7 +385,7 @@ export function evaluateCompanyRiskAlerts(
       ruleType: "failed_debit_attempt",
       severity: isInsufficient || exceedsCurrentBal ? "high" : "medium",
       title: `Unsuccessful Debit Attempt${attempt.reference ? ` (${attempt.reference})` : ""}`,
-      summary: `Bank reported an unsuccessful debit${attempt.amountKobo !== null ? ` of ${formatNgn(attempt.amountKobo)}` : ""}${attempt.description ? ` (${attempt.description})` : ""}. Reason: ${attempt.statusRaw ?? "declined"}. No funds were debited and account balances were not affected.`,
+      summary: `Bank reported an unsuccessful debit${attempt.amountKobo !== null ? ` of ${formatNgn(attempt.amountKobo)}` : ""}${attempt.description ? ` (${attempt.description})` : ""}. Reason: ${cleanedReason || "declined"}. No funds were debited and account balances were not affected.`,
       triggerDetails: {
         reference: attempt.reference,
         amountKobo: attempt.amountKobo,

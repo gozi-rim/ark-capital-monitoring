@@ -37,10 +37,16 @@ function formatCompanyPayload(
   refToEmailId: Record<string, string>,
   validRefs: Set<string>
 ): Record<string, unknown> {
-  const companyAlerts = alerts.filter((a) => a.companyId === snapshot.companyId);
-  const companyFailed = failedAttempts.filter(
-    (f) => f.companySlug === snapshot.slug
-  );
+  const companyAlerts = alerts
+    .filter((a) => a.companyId === snapshot.companyId)
+    .sort((a, b) => a.alertKey.localeCompare(b.alertKey));
+  const companyFailed = failedAttempts
+    .filter((f) => f.companySlug === snapshot.slug)
+    .sort((a, b) =>
+      `${a.reference ?? ""}|${a.rawEmailId}`.localeCompare(
+        `${b.reference ?? ""}|${b.rawEmailId}`
+      )
+    );
 
   for (const tx of snapshot.orderedTransactions) {
     const ref = tx.reference.trim().toUpperCase();
