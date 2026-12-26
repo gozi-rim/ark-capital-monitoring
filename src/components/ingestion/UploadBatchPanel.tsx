@@ -1,13 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ChangeEvent, type DragEvent } from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  FileText,
-  Upload,
-  X,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, Upload } from "lucide-react";
+import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
+import { DispositionBadge } from "@/components/shared/StatusBadge";
+import { formatWatDateTime } from "@/lib/format/display";
 import type { EmailDisposition } from "@/lib/types/database";
 
 interface BatchSummary {
@@ -43,13 +40,6 @@ interface RawEmailListItem {
   created_at: string;
 }
 
-interface RawEmailDetail extends RawEmailListItem {
-  raw_body: string;
-  email_date_raw: string | null;
-  is_html: boolean;
-  sanitized_html: string | null;
-}
-
 interface UploadResponse {
   batchId: string;
   fileName: string;
@@ -63,48 +53,6 @@ interface UploadResponse {
     unmappedAccount: number;
     validationError: number;
   };
-}
-
-const DISPOSITION_STYLES: Record<EmailDisposition, { label: string; className: string }> = {
-  posted: {
-    label: "Posted",
-    className: "bg-status-healthy-bg text-status-healthy border-status-healthy-border",
-  },
-  duplicate: {
-    label: "Duplicate",
-    className: "bg-status-neutral-bg text-status-neutral border-status-neutral-border",
-  },
-  non_transaction: {
-    label: "Non-transaction",
-    className: "bg-status-neutral-bg text-status-neutral border-status-neutral-border",
-  },
-  unsuccessful_attempt: {
-    label: "Failed attempt",
-    className: "bg-status-critical-bg text-status-critical border-status-critical-border",
-  },
-  unmapped_account: {
-    label: "Unmapped account",
-    className: "bg-status-warning-bg text-status-warning border-status-warning-border",
-  },
-  validation_error: {
-    label: "Validation error",
-    className: "bg-status-critical-bg text-status-critical border-status-critical-border",
-  },
-};
-
-function formatTimestamp(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Africa/Lagos",
-  }).format(date);
 }
 
 export function UploadBatchPanel({
@@ -121,8 +69,7 @@ export function UploadBatchPanel({
   const [filterDisposition, setFilterDisposition] = useState<string>("exceptions");
   const [selectedBatchId, setSelectedBatchId] = useState<string>("");
   const [loadingAudit, setLoadingAudit] = useState(false);
-  const [inspectedEmail, setInspectedEmail] = useState<RawEmailDetail | null>(null);
-  const [loadingEmail, setLoadingEmail] = useState(false);
+  const [selectedEmailId, setSelectedEmailId] = useState<string | null>(null);
 
   const loadAuditData = useCallback(async () => {
     if (!supabaseConfigured) {
@@ -207,24 +154,6 @@ export function UploadBatchPanel({
     }
   }
 
-  async function openEmailDetail(emailId: string) {
-    setLoadingEmail(true);
-    setError(null);
-    try {
-      const response = await fetch(`/api/ingestion/raw-emails/${emailId}`);
-      const data = await response.json();
-      if (!response.ok) {
-        setError(data.error ?? "Unable to load raw email source.");
-        return;
-      }
-      setInspectedEmail(data as RawEmailDetail);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load raw email source.");
-    } finally {
-      setLoadingEmail(false);
-    }
-  }
-
   return (
     <div className="space-y-6">
       {!supabaseConfigured && (
@@ -233,9 +162,8 @@ export function UploadBatchPanel({
           <div>
             <p className="font-medium">Database connection pending</p>
             <p className="mt-1">
-              The deterministic CSV and MBOX parser is built and verified against the 200-email
-              dataset via Vitest. Configure Supabase environment variables and apply the SQL
-              migrations to enable live uploads and persistent audit storage.
+              Configure Supabase environment variables and apply the SQL migrations to
+              enable live uploads and persistent audit storage.
             </p>
           </div>
         </div>
@@ -248,8 +176,8 @@ export function UploadBatchPanel({
               Upload Notification Export
             </h2>
             <p className="mt-1 text-sm text-ink-secondary">
-              Supports raw .csv and .mbox exports from Bank A and Bank B. Duplicate alerts are
-              identified and skipped automatically.
+              Supports raw .csv and .mbox exports from Bank A and Bank B. Duplicates are
+              skipped and balances plus risk alerts recalculate automatically.
             </p>
           </div>
           <span className="text-xs font-mono text-ink-muted">Max size: 10 MB</span>
@@ -377,7 +305,7 @@ export function UploadBatchPanel({
                       </span>
                     </td>
                     <td className="px-4 py-3 text-ink-secondary whitespace-nowrap">
-                      {formatTimestamp(batch.created_at)}
+                      {formatWatDateTime(batch.created_at)}
                     </td>
                     <td className="px-4 py-3 text-right">{batch.total_emails}</td>
                     <td className="px-4 py-3 text-right text-status-healthy font-medium">
@@ -465,140 +393,39 @@ export function UploadBatchPanel({
                   </td>
                 </tr>
               ) : (
-                rawEmails.map((item) => {
-                  const badge = DISPOSITION_STYLES[item.disposition];
-                  return (
-                    <tr
-                      key={item.id}
-                      onClick={() => void openEmailDetail(item.id)}
-                      className="cursor-pointer hover:bg-surface-subtle/60 transition-colors"
-                    >
-                      <td className="px-4 py-3 font-mono text-xs text-ink-muted tabular-nums">
-                        {item.source_row_number}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded border text-xs font-medium ${badge.className}`}
-                        >
-                          {badge.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-ink-primary whitespace-nowrap">
-                        {item.extracted_reference ?? "N/A"}
-                      </td>
-                      <td className="px-4 py-3 text-ink-primary max-w-xs truncate">
-                        {item.subject}
-                      </td>
-                      <td className="px-4 py-3 text-ink-secondary text-xs max-w-md">
-                        {item.disposition_reason}
-                      </td>
-                    </tr>
-                  );
-                })
+                rawEmails.map((item) => (
+                  <tr
+                    key={item.id}
+                    onClick={() => setSelectedEmailId(item.id)}
+                    className="cursor-pointer hover:bg-surface-subtle/60 transition-colors"
+                  >
+                    <td className="px-4 py-3 font-mono text-xs text-ink-muted tabular-nums">
+                      {item.source_row_number}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <DispositionBadge disposition={item.disposition} />
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-ink-primary whitespace-nowrap">
+                      {item.extracted_reference ?? "N/A"}
+                    </td>
+                    <td className="px-4 py-3 text-ink-primary max-w-xs truncate">
+                      {item.subject}
+                    </td>
+                    <td className="px-4 py-3 text-ink-secondary text-xs max-w-md">
+                      {item.disposition_reason}
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
       </section>
 
-      {(loadingEmail || inspectedEmail) && (
-        <div
-          className="fixed inset-0 z-50 bg-black/30 flex justify-end"
-          onClick={() => setInspectedEmail(null)}
-        >
-          <div
-            className="w-full max-w-2xl bg-surface-card h-full overflow-y-auto border-l border-border-subtle p-6"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-border-subtle">
-              <div className="flex items-center gap-2 text-brand-primary">
-                <FileText className="h-4 w-4" strokeWidth={1.75} />
-                <h3 className="text-base font-semibold text-ink-primary">
-                  Original Email Source
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setInspectedEmail(null)}
-                aria-label="Close drawer"
-                className="p-1 rounded hover:bg-surface-subtle text-ink-secondary cursor-pointer"
-              >
-                <X className="h-4 w-4" strokeWidth={1.75} />
-              </button>
-            </div>
-
-            {loadingEmail || !inspectedEmail ? (
-              <p className="py-8 text-sm text-ink-muted">Loading raw message...</p>
-            ) : (
-              <div className="mt-5 space-y-5 text-sm">
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-surface-subtle rounded-md p-4 border border-border-subtle">
-                  <div>
-                    <dt className="text-[11px] uppercase tracking-wider text-ink-muted">
-                      Subject
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-ink-primary">
-                      {inspectedEmail.subject}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] uppercase tracking-wider text-ink-muted">
-                      Sender
-                    </dt>
-                    <dd className="mt-0.5 text-ink-primary break-all">
-                      {inspectedEmail.sender}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] uppercase tracking-wider text-ink-muted">
-                      Message ID
-                    </dt>
-                    <dd className="mt-0.5 font-mono text-xs text-ink-secondary break-all">
-                      {inspectedEmail.message_id}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] uppercase tracking-wider text-ink-muted">
-                      Email Timestamp
-                    </dt>
-                    <dd className="mt-0.5 font-mono text-xs text-ink-secondary">
-                      {inspectedEmail.email_date_raw ?? "Not provided"}
-                    </dd>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <dt className="text-[11px] uppercase tracking-wider text-ink-muted">
-                      Disposition Reason
-                    </dt>
-                    <dd className="mt-0.5 text-ink-primary">
-                      {inspectedEmail.disposition_reason}
-                    </dd>
-                  </div>
-                </dl>
-
-                {inspectedEmail.is_html && inspectedEmail.sanitized_html && (
-                  <div>
-                    <p className="text-xs font-medium uppercase tracking-wider text-ink-secondary mb-2">
-                      Sanitized HTML Preview
-                    </p>
-                    <div
-                      className="p-4 rounded-md border border-border-subtle bg-white text-sm leading-relaxed"
-                      dangerouslySetInnerHTML={{ __html: inspectedEmail.sanitized_html }}
-                    />
-                  </div>
-                )}
-
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-ink-secondary mb-2">
-                    Raw Message Body
-                  </p>
-                  <pre className="p-4 rounded-md border border-border-subtle bg-surface-subtle font-mono text-xs text-ink-primary whitespace-pre-wrap break-words overflow-x-auto">
-                    {inspectedEmail.raw_body}
-                  </pre>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <RawEmailDrawer
+        emailId={selectedEmailId}
+        onClose={() => setSelectedEmailId(null)}
+      />
     </div>
   );
 }

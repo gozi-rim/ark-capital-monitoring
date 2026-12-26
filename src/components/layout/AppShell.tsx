@@ -22,10 +22,10 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
-  { href: "/companies", label: "Companies", icon: Building2, phaseNote: "Phase 3" },
-  { href: "/transactions", label: "Transactions", icon: ListOrdered, phaseNote: "Phase 3" },
+  { href: "/companies", label: "Companies", icon: Building2 },
+  { href: "/transactions", label: "Transactions", icon: ListOrdered },
+  { href: "/alerts", label: "Risk Alerts", icon: ShieldAlert },
   { href: "/ingestion", label: "Ingestion Audit", icon: FileSearch },
-  { href: "/alerts", label: "Risk Alerts", icon: ShieldAlert, phaseNote: "Phase 3" },
   { href: "/intelligence", label: "Intelligence", icon: Activity, phaseNote: "Phase 4" },
 ];
 
@@ -115,32 +115,31 @@ export function AppShell({
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 px-6 border-b border-border-subtle bg-surface-card flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="md:hidden text-xs font-semibold uppercase tracking-[0.12em] text-brand-primary">
+        <header className="h-16 px-4 sm:px-6 border-b border-border-subtle bg-surface-card flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0 overflow-x-auto">
+            <span className="md:hidden text-xs font-semibold uppercase tracking-[0.12em] text-brand-primary shrink-0">
               Ark Capital
             </span>
-            <nav className="flex md:hidden items-center gap-2 text-sm">
-              <Link
-                href="/"
-                className={`px-2 py-1 rounded ${
-                  pathname === "/"
-                    ? "bg-brand-primary text-white"
-                    : "text-ink-secondary hover:bg-surface-subtle"
-                }`}
-              >
-                Overview
-              </Link>
-              <Link
-                href="/ingestion"
-                className={`px-2 py-1 rounded ${
-                  pathname.startsWith("/ingestion")
-                    ? "bg-brand-primary text-white"
-                    : "text-ink-secondary hover:bg-surface-subtle"
-                }`}
-              >
-                Ingestion
-              </Link>
+            <nav className="flex md:hidden items-center gap-1.5 text-xs">
+              {NAV_ITEMS.filter((item) => !item.phaseNote).map((item) => {
+                const isActive =
+                  item.href === "/"
+                    ? pathname === "/"
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`px-2 py-1 rounded whitespace-nowrap ${
+                      isActive
+                        ? "bg-brand-primary text-white"
+                        : "text-ink-secondary hover:bg-surface-subtle"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
             </nav>
             <div className="hidden md:flex items-center gap-2 text-xs text-ink-secondary">
               <span
@@ -156,7 +155,7 @@ export function AppShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 shrink-0">
             {userEmail ? (
               <>
                 <span className="hidden sm:inline text-xs font-mono text-ink-secondary">
@@ -182,7 +181,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {children}
         </main>
       </div>
