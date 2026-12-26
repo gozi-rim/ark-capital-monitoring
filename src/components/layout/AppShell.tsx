@@ -16,36 +16,8 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { ArkLogo } from "@/components/brand/ArkLogo";
 import type { ShellNavData } from "@/lib/finance/queries";
-
-function ArkMark() {
-  return (
-    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-brand-primary shrink-0">
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 14 14"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <path
-          d="M2.5 11L6.25 3H7.75L11.5 11"
-          stroke="white"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M4.2 8.2H9.8"
-          stroke="white"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-        />
-      </svg>
-    </span>
-  );
-}
 
 function getInitials(name: string | null | undefined, email: string | null): string {
   const source = name?.trim() || email?.split("@")[0] || "AC";
@@ -212,11 +184,8 @@ export function AppShell({
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-[236px] shrink-0 flex-col bg-surface-sidebar border-r border-border-subtle sticky top-0 h-screen">
         <div className="h-16 px-5 flex items-center gap-2.5 shrink-0">
-          <Link href="/dashboard" className="flex items-center gap-2.5">
-            <ArkMark />
-            <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink-primary">
-              Ark Capital
-            </span>
+          <Link href="/dashboard" className="flex items-center">
+            <ArkLogo size="sm" />
           </Link>
         </div>
 
@@ -260,12 +229,9 @@ export function AppShell({
               <Link
                 href="/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2.5"
+                className="flex items-center"
               >
-                <ArkMark />
-                <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink-primary">
-                  Ark Capital
-                </span>
+                <ArkLogo size="sm" />
               </Link>
               <button
                 type="button"
@@ -318,11 +284,8 @@ export function AppShell({
             >
               <Menu className="h-4 w-4" strokeWidth={1.65} />
             </button>
-            <Link href="/dashboard" className="md:hidden flex items-center gap-2 shrink-0">
-              <ArkMark />
-              <span className="text-[14px] font-semibold tracking-[-0.02em] text-ink-primary">
-                Ark Capital
-              </span>
+            <Link href="/dashboard" className="md:hidden flex items-center shrink-0">
+              <ArkLogo size="sm" />
             </Link>
             {!supabaseConfigured && (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-status-warning bg-status-warning-bg px-2.5 py-1 rounded-md">

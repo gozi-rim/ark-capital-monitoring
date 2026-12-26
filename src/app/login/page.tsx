@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle } from "lucide-react";
+import { ArkLogo } from "@/components/brand/ArkLogo";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -59,34 +60,8 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-surface-sidebar px-4 py-12">
       <div className="w-full max-w-[400px]">
         <div className="bg-white border border-border-subtle rounded-2xl p-8 shadow-[0_1px_3px_rgba(11,21,39,0.04)]">
-          <Link href="/" className="inline-flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-brand-primary shrink-0">
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 14 14"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <path
-                  d="M2.5 11L6.25 3H7.75L11.5 11"
-                  stroke="white"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M4.2 8.2H9.8"
-                  stroke="white"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-            <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink-primary">
-              Ark Capital
-            </span>
+          <Link href="/" className="inline-flex items-center">
+            <ArkLogo size="md" />
           </Link>
 
           <h1 className="mt-6 text-[22px] font-semibold tracking-[-0.025em] text-ink-primary">
