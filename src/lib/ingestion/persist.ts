@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { recomputeAccountRunningBalances } from "@/lib/finance/ledger-ordering";
+import { evaluateAndSyncRiskAlerts } from "@/lib/risk/sync-alerts";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { parseRawEmailCsv } from "./csv-parser";
 import { processEmailBatch } from "./email-parser";
@@ -329,6 +330,10 @@ export async function ingestEmailFileToSupabase(
         })
       );
     }
+  }
+
+  if (affectedAccountIds.length > 0 || processed.counts.unsuccessfulAttempt > 0) {
+    await evaluateAndSyncRiskAlerts();
   }
 
   const exceptionsPreview = processed.records
