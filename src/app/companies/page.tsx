@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { MoneyAmount } from "@/components/shared/MoneyAmount";
+import { LiquidityStatusBadge } from "@/components/shared/StatusBadge";
 import {
   getAuthenticatedContext,
   loadPortfolioOverviewData,
@@ -66,25 +67,29 @@ export default async function CompaniesPage() {
                       </h2>
                       <p className="mt-0.5 text-xs text-ink-muted">
                         {company.bankName} ·{" "}
-                        <span className="font-mono">{company.maskedLabel}</span>
+                        <span className="tabular-nums tracking-[0.015em]">
+                          {company.maskedLabel}
+                        </span>
                       </p>
                     </div>
                   </div>
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 ${
+                  <LiquidityStatusBadge
+                    status={
                       company.isCurrentlyBelowLiquidityFloor
-                        ? "bg-status-critical-bg text-status-critical"
+                        ? "critical"
                         : company.historicalBreachDaysCount > 0
-                          ? "bg-status-warning-bg text-status-warning"
-                          : "bg-status-healthy-bg text-status-healthy"
-                    }`}
-                  >
-                    {company.isCurrentlyBelowLiquidityFloor
-                      ? "Below floor"
-                      : company.historicalBreachDaysCount > 0
-                        ? "Watch"
-                        : "Healthy"}
-                  </span>
+                          ? "watch"
+                          : "healthy"
+                    }
+                    label={
+                      company.isCurrentlyBelowLiquidityFloor
+                        ? "Below floor"
+                        : company.historicalBreachDaysCount > 0
+                          ? "Watch"
+                          : "Healthy"
+                    }
+                    className="shrink-0"
+                  />
                 </div>
 
                 <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
@@ -123,7 +128,8 @@ export default async function CompaniesPage() {
                     <dd className="mt-1 text-[15px] font-semibold text-ink-primary tabular-nums">
                       {alertCounts.open}
                       {alertCounts.high > 0 && (
-                        <span className="ml-1.5 text-xs font-medium text-status-critical">
+                        <span className="ml-2 inline-flex items-center gap-1 px-1.5 py-[2px] rounded-md bg-status-critical-bg border border-status-critical-border text-[11px] font-medium text-status-critical align-middle">
+                          <span className="h-1.5 w-1.5 rounded-full bg-status-critical shrink-0" />
                           {alertCounts.high} high
                         </span>
                       )}

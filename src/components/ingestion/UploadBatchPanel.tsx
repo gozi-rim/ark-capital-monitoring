@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ChangeEvent, type DragEvent } from "react";
-import { AlertCircle, CheckCircle2, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
+import { ActionToast, type ToastState } from "@/components/shared/ActionToast";
+import { InlineNotice } from "@/components/shared/InlineNotice";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import { DispositionBadge } from "@/components/shared/StatusBadge";
 import { cleanDisplayText, formatWatDateTime } from "@/lib/format/display";
@@ -73,6 +75,8 @@ export function UploadBatchPanel({
   const [selectedBatchId, setSelectedBatchId] = useState<string>("");
   const [loadingAudit, setLoadingAudit] = useState(false);
   const [selectedEmailId, setSelectedEmailId] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
 
   const loadAuditData = useCallback(async () => {
     if (!supabaseConfigured) {
@@ -130,8 +134,14 @@ export function UploadBatchPanel({
         return;
       }
 
-      setLastUpload(payload as UploadResponse);
-      setSelectedBatchId((payload as UploadResponse).batchId);
+      const uploaded = payload as UploadResponse;
+      setLastUpload(uploaded);
+      setSelectedBatchId(uploaded.batchId);
+      setToast({
+        id: Date.now(),
+        text: `Processed ${uploaded.fileName} (${uploaded.counts.posted} posted).`,
+        tone: "success",
+      });
       await loadAuditData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Network error while uploading file.");
@@ -160,10 +170,9 @@ export function UploadBatchPanel({
   return (
     <div className="space-y-8">
       {!supabaseConfigured && (
-        <div className="p-4 rounded-xl bg-status-warning-bg text-sm text-status-warning flex items-start gap-2.5">
-          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-          <p>Configure Supabase environment variables to enable live uploads.</p>
-        </div>
+        <InlineNotice tone="warning">
+          Configure Supabase environment variables to enable live uploads.
+        </InlineNotice>
       )}
 
       {/* Upload Dropzone (Officers Only) */}
@@ -205,16 +214,18 @@ export function UploadBatchPanel({
           </div>
 
           {error && (
-            <div className="p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
-              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-              <p>{error}</p>
-            </div>
+            <InlineNotice tone="error">
+              {error}
+            </InlineNotice>
           )}
 
           {lastUpload && (
-            <div className="rounded-xl bg-status-healthy-bg/70 px-5 py-4 space-y-3">
-              <div className="flex items-center gap-2 text-status-healthy text-[13px] font-medium">
-                <CheckCircle2 className="h-4 w-4" strokeWidth={1.65} />
+            <div className="rounded-xl bg-white border border-border-strong/75 px-5 py-4 space-y-3 shadow-[0_1px_2px_rgba(11,21,39,0.03)]">
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-ink-primary">
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-status-healthy shrink-0"
+                />
                 <span>
                   Processed {lastUpload.fileName} ({lastUpload.fileFormat.toUpperCase()})
                 </span>
@@ -251,10 +262,9 @@ export function UploadBatchPanel({
             </p>
           </div>
           {error && (
-            <div className="p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
-              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-              <p>{error}</p>
-            </div>
+            <InlineNotice tone="error">
+              {error}
+            </InlineNotice>
           )}
         </section>
       )}
@@ -306,7 +316,7 @@ export function UploadBatchPanel({
                     >
                       <td className="px-5 py-3.5 text-[13px] font-medium text-ink-primary whitespace-nowrap">
                         {batch.file_name}
-                        <span className="ml-2 font-mono text-[11px] uppercase text-ink-muted">
+                        <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-[10px] font-semibold tracking-[0.04em] uppercase text-ink-secondary">
                           {batch.file_format}
                         </span>
                       </td>
@@ -316,22 +326,40 @@ export function UploadBatchPanel({
                       <td className="px-3.5 py-3.5 text-right text-[13px]">
                         {batch.total_emails}
                       </td>
-                      <td className="px-3.5 py-3.5 text-right text-[13px] text-status-healthy font-semibold">
+                      <td className="px-3.5 py-3.5 text-right text-[13px] text-ink-primary font-semibold">
                         {batch.posted_count}
                       </td>
                       <td className="px-3.5 py-3.5 text-right text-[13px] text-ink-secondary">
                         {batch.duplicate_count}
                       </td>
-                      <td className="px-3.5 py-3.5 text-right text-[13px] text-status-critical">
+                      <td
+                        className={`px-3.5 py-3.5 text-right text-[13px] ${
+                          batch.unsuccessful_count > 0
+                            ? "text-status-critical font-medium"
+                            : "text-ink-muted"
+                        }`}
+                      >
                         {batch.unsuccessful_count}
                       </td>
                       <td className="px-3.5 py-3.5 text-right text-[13px] text-ink-secondary">
                         {batch.non_transaction_count}
                       </td>
-                      <td className="px-3.5 py-3.5 text-right text-[13px] text-status-warning">
+                      <td
+                        className={`px-3.5 py-3.5 text-right text-[13px] ${
+                          batch.unmapped_count > 0
+                            ? "text-status-warning font-medium"
+                            : "text-ink-muted"
+                        }`}
+                      >
                         {batch.unmapped_count}
                       </td>
-                      <td className="px-5 py-3.5 text-right text-[13px] text-status-critical">
+                      <td
+                        className={`px-5 py-3.5 text-right text-[13px] ${
+                          batch.validation_error_count > 0
+                            ? "text-status-critical font-medium"
+                            : "text-ink-muted"
+                        }`}
+                      >
                         {batch.validation_error_count}
                       </td>
                     </tr>
@@ -408,13 +436,13 @@ export function UploadBatchPanel({
                     onClick={() => setSelectedEmailId(item.id)}
                     className="cursor-pointer hover:bg-surface-hover transition-colors"
                   >
-                    <td className="px-4 py-3 font-mono text-xs text-ink-muted tabular-nums">
+                    <td className="px-4 py-3 tabular-nums tracking-[0.015em] text-xs text-ink-muted">
                       {item.source_row_number}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       <DispositionBadge disposition={item.disposition} />
                     </td>
-                    <td className="px-3 py-3 font-mono text-xs text-ink-primary whitespace-nowrap">
+                    <td className="px-3 py-3 tabular-nums tracking-[0.015em] text-xs font-medium text-ink-primary whitespace-nowrap">
                       {item.extracted_reference ?? "N/A"}
                     </td>
                     <td className="px-3 py-3 text-[13px] text-ink-primary min-w-[260px]">
@@ -435,6 +463,7 @@ export function UploadBatchPanel({
         emailId={selectedEmailId}
         onClose={() => setSelectedEmailId(null)}
       />
+      <ActionToast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

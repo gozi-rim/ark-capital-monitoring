@@ -6,7 +6,11 @@ import { ArrowRight, Upload } from "lucide-react";
 import { CashFlowCharts } from "@/components/shared/CashFlowCharts";
 import { MoneyAmount } from "@/components/shared/MoneyAmount";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
-import { SeverityBadge, TxTypeBadge } from "@/components/shared/StatusBadge";
+import {
+  LiquidityStatusBadge,
+  SeverityBadge,
+  TxTypeBadge,
+} from "@/components/shared/StatusBadge";
 import type {
   CompanyFinancialSnapshot,
   PortfolioFinancialSnapshot,
@@ -134,7 +138,7 @@ export function PortfolioDashboard({
 
           <div>
             <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#0f8a6b]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1d6f5d]" />
               Total inflows
             </p>
             <p className="mt-2 text-[25px] font-semibold tracking-[-0.025em] text-ink-primary">
@@ -221,25 +225,29 @@ export function PortfolioDashboard({
                       </p>
                       <p className="text-xs text-ink-muted">
                         {company.bankName} ·{" "}
-                        <span className="font-mono">{company.maskedLabel}</span>
+                        <span className="tabular-nums tracking-[0.015em]">
+                          {company.maskedLabel}
+                        </span>
                       </p>
                     </div>
                   </div>
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 ${
+                  <LiquidityStatusBadge
+                    status={
                       company.isCurrentlyBelowLiquidityFloor
-                        ? "bg-status-critical-bg text-status-critical"
+                        ? "critical"
                         : company.historicalBreachDaysCount > 0
-                          ? "bg-status-warning-bg text-status-warning"
-                          : "bg-status-healthy-bg text-status-healthy"
-                    }`}
-                  >
-                    {company.isCurrentlyBelowLiquidityFloor
-                      ? "Below floor"
-                      : company.historicalBreachDaysCount > 0
-                        ? "Watch"
-                        : "Healthy"}
-                  </span>
+                          ? "watch"
+                          : "healthy"
+                    }
+                    label={
+                      company.isCurrentlyBelowLiquidityFloor
+                        ? "Below floor"
+                        : company.historicalBreachDaysCount > 0
+                          ? "Watch"
+                          : "Healthy"
+                    }
+                    className="shrink-0"
+                  />
                 </div>
 
                 <dl className="mt-5 grid grid-cols-3 gap-3 text-xs">
@@ -271,8 +279,9 @@ export function PortfolioDashboard({
                   <span className="text-ink-muted tabular-nums">
                     {counts.open} open alert{counts.open === 1 ? "" : "s"}
                     {counts.high > 0 && (
-                      <span className="ml-1 text-status-critical font-medium">
-                        ({counts.high} high)
+                      <span className="ml-1.5 inline-flex items-center gap-1 text-status-critical font-medium">
+                        <span className="h-1.5 w-1.5 rounded-full bg-status-critical shrink-0" />
+                        {counts.high} high
                       </span>
                     )}
                     {latestRep && latestRep.discrepancyKobo === 0 && (
@@ -338,7 +347,7 @@ export function PortfolioDashboard({
                         <p className="text-[13px] font-medium text-ink-primary truncate max-w-[230px]">
                           {tx.counterparty}
                         </p>
-                        <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
+                        <p className="mt-0.5 tabular-nums tracking-[0.015em] text-[11px] text-ink-muted">
                           {tx.reference}
                         </p>
                       </td>

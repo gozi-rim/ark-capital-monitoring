@@ -234,7 +234,13 @@ export function AppShell({
                 aria-label={companiesExpanded ? "Collapse companies" : "Expand companies"}
                 className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-2 text-ink-muted hover:text-ink-primary transition-colors cursor-pointer shrink-0"
               >
-                <span className="text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded-md bg-surface-subtle text-ink-muted">
+                <span
+                  className={`text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded-md transition-colors ${
+                    highlightParent
+                      ? "bg-brand-primary/10 text-brand-primary"
+                      : "bg-white border border-border-subtle text-ink-secondary"
+                  }`}
+                >
                   {companies.length}
                 </span>
                 <ChevronDown
@@ -290,12 +296,18 @@ export function AppShell({
 
             {isAlerts && openAlertsCount > 0 && (
               <span
-                className={`text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md ${
-                  highAlertsCount > 0
-                    ? "bg-status-critical-bg text-status-critical"
-                    : "bg-surface-subtle text-ink-secondary"
-                }`}
+                className={
+                  isActive
+                    ? "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums bg-brand-primary text-white"
+                    : "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums bg-white border border-border-subtle text-ink-primary"
+                }
               >
+                {!isActive && highAlertsCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-status-critical shrink-0"
+                  />
+                )}
                 {openAlertsCount}
               </span>
             )}
@@ -464,7 +476,7 @@ export function AppShell({
               <ArkLogo size="sm" />
             </Link>
             {!supabaseConfigured && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-status-warning bg-status-warning-bg px-2.5 py-1 rounded-md">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-status-warning bg-status-warning-bg border border-status-warning-border px-2.5 py-1 rounded-md">
                 <span className="h-1.5 w-1.5 rounded-full bg-status-warning" />
                 Database setup pending
               </span>

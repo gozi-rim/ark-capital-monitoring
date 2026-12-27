@@ -2,9 +2,15 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { AlertCircle, Download, RefreshCw, Send } from "lucide-react";
+import { Download, RefreshCw, Send } from "lucide-react";
+import { ActionToast, type ToastState } from "@/components/shared/ActionToast";
+import { InlineNotice } from "@/components/shared/InlineNotice";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
-import { SeverityBadge } from "@/components/shared/StatusBadge";
+import {
+  LiquidityStatusBadge,
+  ReferenceChip,
+  SeverityBadge,
+} from "@/components/shared/StatusBadge";
 import type {
   VerifiedFinancialBrief,
   VerifiedQaResponse,
@@ -100,26 +106,13 @@ function ReferenceLinks({
     <div className="mt-2 flex flex-wrap gap-1.5">
       {refs.map((ref) => {
         const emailId = refToEmailId[ref];
-        if (!emailId) {
-          return (
-            <span
-              key={ref}
-              className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-surface-subtle text-ink-secondary"
-            >
-              {ref}
-            </span>
-          );
-        }
         return (
-          <button
+          <ReferenceChip
             key={ref}
-            type="button"
-            onClick={() => onSelectEmail(emailId)}
-            className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-brand-accent-soft text-brand-accent hover:bg-brand-primary-soft transition-colors cursor-pointer"
-            title="View email notification"
-          >
-            {ref}
-          </button>
+            reference={ref}
+            onClick={emailId ? () => onSelectEmail(emailId) : undefined}
+            title={emailId ? "View email notification" : undefined}
+          />
         );
       })}
     </div>
@@ -132,23 +125,25 @@ const PRIORITY_STYLES: Record<
 > = {
   immediate: {
     label: "Immediate",
-    cls: "bg-status-critical-bg text-status-critical",
+    cls: "bg-status-critical-bg border-status-critical-border text-status-critical",
   },
   short_term: {
     label: "Short term",
-    cls: "bg-status-warning-bg text-status-warning",
+    cls: "bg-status-warning-bg border-status-warning-border text-status-warning",
   },
   monitoring: {
     label: "Monitoring",
-    cls: "bg-status-neutral-bg text-status-neutral",
+    cls: "bg-status-neutral-bg border-status-neutral-border text-status-neutral",
   },
 };
 
-const LIQUIDITY_STYLES: Record<"Healthy" | "Watch" | "Elevated Risk", string> = {
-  Healthy: "bg-status-healthy-bg text-status-healthy",
-  Watch: "bg-status-warning-bg text-status-warning",
-  "Elevated Risk": "bg-status-critical-bg text-status-critical",
-};
+function mapLiquidityStatus(
+  label: "Healthy" | "Watch" | "Elevated Risk"
+): "healthy" | "watch" | "critical" {
+  if (label === "Elevated Risk") return "critical";
+  if (label === "Watch") return "watch";
+  return "healthy";
+}
 
 export function IntelligenceWorkspace({
   companyOptions,
@@ -190,6 +185,8 @@ export function IntelligenceWorkspace({
   const [qaHistory, setQaHistory] = useState<QaHistoryEntry[]>([]);
 
   const [selectedEmailId, setSelectedEmailId] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
 
   const currentCompany = uniqueCompanies.find((c) => c.companySlug === companySlug);
   const scopeTitle =
@@ -248,6 +245,11 @@ export function IntelligenceWorkspace({
         return;
       }
       setBriefData(data as VerifiedFinancialBrief);
+      setToast({
+        id: Date.now(),
+        text: "Brief updated.",
+        tone: "success",
+      });
     } catch (err) {
       setBriefError(
         err instanceof Error ? err.message : "Network error generating brief."
@@ -272,6 +274,11 @@ export function IntelligenceWorkspace({
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    setToast({
+      id: Date.now(),
+      text: "Brief exported as Markdown.",
+      tone: "info",
+    });
   }
 
   async function submitQuestion(text: string) {
@@ -401,13 +408,10 @@ export function IntelligenceWorkspace({
       </div>
 
       {!aiConfigured && (
-        <div className="p-4 rounded-xl bg-status-warning-bg text-sm text-status-warning flex items-start gap-2.5">
-          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-          <p>
-            Add CEREBRAS_API_KEY, NVIDIA_API_KEY, GEMINI_API_KEY, or GROQ_API_KEY on the
-            server to enable brief generation and Q&A.
-          </p>
-        </div>
+        <InlineNotice tone="warning">
+          Add CEREBRAS_API_KEY, NVIDIA_API_KEY, GEMINI_API_KEY, or GROQ_API_KEY on the
+          server to enable brief generation and Q&A.
+        </InlineNotice>
       )}
 
       {activeTab === "brief" ? (
@@ -456,10 +460,9 @@ export function IntelligenceWorkspace({
           </div>
 
           {briefError && (
-            <div className="p-4 rounded-xl bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
-              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-              <p>{briefError}</p>
-            </div>
+            <InlineNotice tone="error">
+              {briefError}
+            </InlineNotice>
           )}
 
           {loadingBrief ? (
@@ -493,11 +496,12 @@ export function IntelligenceWorkspace({
                       <span className="text-xs font-medium text-ink-muted">
                         Liquidity assessment
                       </span>
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ${LIQUIDITY_STYLES[briefData.brief.liquidityAssessment.statusLabel]}`}
-                      >
-                        {briefData.brief.liquidityAssessment.statusLabel}
-                      </span>
+                      <LiquidityStatusBadge
+                        status={mapLiquidityStatus(
+                          briefData.brief.liquidityAssessment.statusLabel
+                        )}
+                        label={briefData.brief.liquidityAssessment.statusLabel}
+                      />
                     </div>
                     <p className="mt-2 text-[13px] text-ink-primary leading-relaxed">
                       {briefData.brief.liquidityAssessment.narrative}
@@ -579,7 +583,7 @@ export function IntelligenceWorkspace({
                       <div key={rec.action} className="py-3.5 first:pt-1">
                         <div className="flex flex-wrap items-center gap-2.5">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ${style.cls}`}
+                            className={`inline-flex items-center px-2 py-[3px] rounded-md border text-[11px] font-medium tracking-[0.01em] leading-tight whitespace-nowrap ${style.cls}`}
                           >
                             {style.label}
                           </span>
@@ -643,10 +647,9 @@ export function IntelligenceWorkspace({
             </div>
 
             {qaError && (
-              <div className="p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2">
-                <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-                <p>{qaError}</p>
-              </div>
+              <InlineNotice tone="error">
+                {qaError}
+              </InlineNotice>
             )}
           </section>
 
@@ -670,15 +673,9 @@ export function IntelligenceWorkspace({
                   </div>
 
                   {entry.response.qa.insufficientData && (
-                    <div className="p-3 rounded-lg bg-status-warning-bg text-xs text-status-warning flex items-start gap-2">
-                      <AlertCircle
-                        className="h-4 w-4 shrink-0 mt-0.5"
-                        strokeWidth={1.65}
-                      />
-                      <span>
-                        Insufficient ledger data to fully answer this question.
-                      </span>
-                    </div>
+                    <InlineNotice tone="warning" compact>
+                      Insufficient ledger data to fully answer this question.
+                    </InlineNotice>
                   )}
 
                   <p className="text-[14px] text-ink-primary leading-relaxed whitespace-pre-line">
@@ -702,7 +699,7 @@ export function IntelligenceWorkspace({
                             const emailId = entry.response.grounding.refToEmailId[item.ref];
                             return (
                               <tr key={`${entry.id}-${item.ref}`}>
-                                <td className="py-2 pr-3 font-mono whitespace-nowrap">
+                                <td className="py-2 pr-3 font-medium tracking-[0.015em] tabular-nums whitespace-nowrap">
                                   {emailId ? (
                                     <button
                                       type="button"
@@ -762,6 +759,7 @@ export function IntelligenceWorkspace({
         emailId={selectedEmailId}
         onClose={() => setSelectedEmailId(null)}
       />
+      <ActionToast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

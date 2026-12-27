@@ -252,7 +252,9 @@ function ControlsVisual() {
         y="123"
         fill="#E2E8F0"
         fontSize="7.5"
-        fontFamily="monospace"
+        fontFamily="var(--font-plus-jakarta), Plus Jakarta Sans, sans-serif"
+        fontWeight="600"
+        letterSpacing="0.04em"
         textAnchor="middle"
       >
         FLOOR
@@ -364,7 +366,15 @@ function IntelligenceVisual() {
         stroke="rgba(124,177,222,0.65)"
         strokeWidth="1.1"
       />
-      <text x="278" y="86" fill="#E2E8F0" fontSize="9.5" fontFamily="monospace">
+      <text
+        x="278"
+        y="86"
+        fill="#E2E8F0"
+        fontSize="9.5"
+        fontFamily="var(--font-plus-jakarta), Plus Jakarta Sans, sans-serif"
+        fontWeight="600"
+        letterSpacing="0.04em"
+      >
         TXN026
       </text>
       <line x1="278" y1="98" x2="366" y2="98" stroke="rgba(226,232,240,0.45)" strokeWidth="1.4" strokeLinecap="round" />
@@ -380,7 +390,15 @@ function IntelligenceVisual() {
         stroke="rgba(255,255,255,0.5)"
         strokeWidth="1.1"
       />
-      <text x="278" y="156" fill="#FFFFFF" fontSize="9.5" fontFamily="monospace">
+      <text
+        x="278"
+        y="156"
+        fill="#FFFFFF"
+        fontSize="9.5"
+        fontFamily="var(--font-plus-jakarta), Plus Jakarta Sans, sans-serif"
+        fontWeight="600"
+        letterSpacing="0.04em"
+      >
         HB009
       </text>
       <line x1="278" y1="168" x2="362" y2="168" stroke="rgba(226,232,240,0.45)" strokeWidth="1.4" strokeLinecap="round" />

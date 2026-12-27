@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { AlertCircle, ArrowRight, RefreshCw } from "lucide-react";
-import { SeverityBadge } from "@/components/shared/StatusBadge";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowRight, RefreshCw } from "lucide-react";
+import { ActionToast, type ToastState } from "@/components/shared/ActionToast";
+import { InlineNotice } from "@/components/shared/InlineNotice";
+import { ReferenceChip, SeverityBadge } from "@/components/shared/StatusBadge";
 import type { VerifiedFinancialBrief } from "@/lib/ai/schemas";
 import { formatWatDateTime } from "@/lib/format/display";
 
@@ -19,6 +21,8 @@ export function CompanyInlineBrief({
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,6 +75,11 @@ export function CompanyInlineBrief({
         return;
       }
       setBriefData(data as VerifiedFinancialBrief);
+      setToast({
+        id: Date.now(),
+        text: "Financial summary updated.",
+        tone: "success",
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Network error generating summary.");
     } finally {
@@ -120,10 +129,9 @@ export function CompanyInlineBrief({
 
       <div className="p-6 space-y-5">
         {error && (
-          <div className="p-3.5 rounded-lg bg-status-critical-bg text-xs text-status-critical flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-            <p>{error}</p>
-          </div>
+          <InlineNotice tone="error" compact>
+            {error}
+          </InlineNotice>
         )}
 
         {loading ? (
@@ -157,25 +165,13 @@ export function CompanyInlineBrief({
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {risk.citedRefs.slice(0, 4).map((ref) => {
                             const emailId = briefData.grounding.refToEmailId[ref];
-                            if (!emailId) {
-                              return (
-                                <span
-                                  key={ref}
-                                  className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-surface-subtle text-ink-secondary"
-                                >
-                                  {ref}
-                                </span>
-                              );
-                            }
                             return (
-                              <button
+                              <ReferenceChip
                                 key={ref}
-                                type="button"
-                                onClick={() => onInspectEmail(emailId)}
-                                className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-brand-accent-soft text-brand-accent hover:bg-brand-primary-soft transition-colors cursor-pointer"
-                              >
-                                {ref}
-                              </button>
+                                reference={ref}
+                                onClick={emailId ? () => onInspectEmail(emailId) : undefined}
+                                title={emailId ? "View email notification" : undefined}
+                              />
                             );
                           })}
                         </div>
@@ -192,6 +188,8 @@ export function CompanyInlineBrief({
           </>
         )}
       </div>
+
+      <ActionToast toast={toast} onDismiss={dismissToast} />
     </section>
   );
 }

@@ -1,10 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, FileText, RotateCcw } from "lucide-react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
+import { FileText, RotateCcw } from "lucide-react";
+import { ActionToast, type ToastState } from "@/components/shared/ActionToast";
+import { InlineNotice } from "@/components/shared/InlineNotice";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
-import { AlertStatusBadge, SeverityBadge } from "@/components/shared/StatusBadge";
+import {
+  AlertStatusBadge,
+  ReferenceChip,
+  SeverityBadge,
+} from "@/components/shared/StatusBadge";
 import type { AlertWithDetails } from "@/lib/finance/queries";
 import {
   cleanDisplayText,
@@ -111,9 +117,9 @@ export function RiskAlertsWorkspace({
   const [actionTaken, setActionTaken] = useState("");
   const [submittingObs, setSubmittingObs] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(
-    null
-  );
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
 
   const companies = useMemo(() => {
     const map = new Map<string, string>();
@@ -152,7 +158,7 @@ export function RiskAlertsWorkspace({
   async function handleAddObservation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!activeAlert) return;
-    setFeedback(null);
+    setActionError(null);
     setSubmittingObs(true);
 
     try {
@@ -166,7 +172,7 @@ export function RiskAlertsWorkspace({
       });
       const payload = await response.json();
       if (!response.ok) {
-        setFeedback({ type: "err", text: payload.error ?? "Unable to save note." });
+        setActionError(payload.error ?? "Unable to save note.");
         return;
       }
 
@@ -180,12 +186,13 @@ export function RiskAlertsWorkspace({
       );
       setObservation("");
       setActionTaken("");
-      setFeedback({ type: "ok", text: "Observation saved." });
-    } catch (err) {
-      setFeedback({
-        type: "err",
-        text: err instanceof Error ? err.message : "Network error saving note.",
+      setToast({
+        id: Date.now(),
+        text: "Observation saved.",
+        tone: "success",
       });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Network error saving note.");
     } finally {
       setSubmittingObs(false);
     }
@@ -193,7 +200,7 @@ export function RiskAlertsWorkspace({
 
   async function handleStatusToggle(targetStatus: "open" | "resolved") {
     if (!activeAlert) return;
-    setFeedback(null);
+    setActionError(null);
     setUpdatingStatus(true);
 
     try {
@@ -209,7 +216,7 @@ export function RiskAlertsWorkspace({
       });
       const payload = await response.json();
       if (!response.ok) {
-        setFeedback({ type: "err", text: payload.error ?? "Unable to update status." });
+        setActionError(payload.error ?? "Unable to update status.");
         return;
       }
 
@@ -239,18 +246,16 @@ export function RiskAlertsWorkspace({
         setObservation("");
         setActionTaken("");
       }
-      setFeedback({
-        type: "ok",
+      setToast({
+        id: Date.now(),
         text:
           targetStatus === "resolved"
             ? "Alert marked resolved."
             : "Alert reopened.",
+        tone: "success",
       });
     } catch (err) {
-      setFeedback({
-        type: "err",
-        text: err instanceof Error ? err.message : "Network error updating alert.",
-      });
+      setActionError(err instanceof Error ? err.message : "Network error updating alert.");
     } finally {
       setUpdatingStatus(false);
     }
@@ -291,13 +296,18 @@ export function RiskAlertsWorkspace({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pb-2.5 lg:pb-2">
-          <span className="text-xs text-ink-muted tabular-nums mr-1 hidden xl:inline">
-            <span className="text-status-critical font-medium">{counts.highOpen} high</span>
-            {" · "}
-            <span className="text-status-warning font-medium">
-              {counts.mediumOpen} medium
+          <div className="hidden xl:inline-flex items-center gap-1.5 mr-1 text-[11.5px] tabular-nums">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-subtle border border-border-subtle text-ink-primary font-medium">
+              <span className="h-1.5 w-1.5 rounded-full bg-status-critical shrink-0" />
+              <span>{counts.highOpen}</span>
+              <span className="font-normal text-ink-secondary">high</span>
             </span>
-          </span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-subtle border border-border-subtle text-ink-primary font-medium">
+              <span className="h-1.5 w-1.5 rounded-full bg-status-warning shrink-0" />
+              <span>{counts.mediumOpen}</span>
+              <span className="font-normal text-ink-secondary">medium</span>
+            </span>
+          </div>
 
           <select
             aria-label="Company"
@@ -362,7 +372,7 @@ export function RiskAlertsWorkspace({
                     type="button"
                     onClick={() => {
                       setSelectedId(alert.id);
-                      setFeedback(null);
+                      setActionError(null);
                     }}
                     className={`w-full px-4 py-3.5 text-left transition-colors cursor-pointer border-l-2 ${
                       isSelected
@@ -371,9 +381,18 @@ export function RiskAlertsWorkspace({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         <SeverityBadge severity={alert.severity} variant="dot" />
-                        <span className="text-[11px] text-ink-muted capitalize">
+                        <span aria-hidden="true" className="text-border-strong text-[11px]">
+                          ·
+                        </span>
+                        <span
+                          className={`text-[11.5px] font-medium capitalize ${
+                            alert.status === "open"
+                              ? "text-brand-primary"
+                              : "text-ink-muted"
+                          }`}
+                        >
                           {alert.status}
                         </span>
                       </div>
@@ -437,10 +456,16 @@ export function RiskAlertsWorkspace({
                 </p>
 
                 {activeAlert.status === "resolved" && activeAlert.resolvedAt && (
-                  <p className="mt-3 text-xs text-status-healthy bg-status-healthy-bg rounded-lg px-3.5 py-2.5">
-                    Resolved by {activeAlert.resolvedByEmail ?? "Officer"} on{" "}
-                    {formatWatDateTime(activeAlert.resolvedAt)} WAT.
-                  </p>
+                  <div className="mt-3 flex items-center gap-2 rounded-lg border border-border-subtle bg-surface-sidebar px-3.5 py-2.5 text-xs text-ink-secondary tabular-nums">
+                    <span className="h-1.5 w-1.5 rounded-full bg-status-healthy shrink-0" />
+                    <span>
+                      Resolved by{" "}
+                      <span className="font-medium text-ink-primary">
+                        {activeAlert.resolvedByEmail ?? "Officer"}
+                      </span>{" "}
+                      on {formatWatDateTime(activeAlert.resolvedAt)} WAT
+                    </span>
+                  </div>
                 )}
               </div>
 
@@ -467,25 +492,20 @@ export function RiskAlertsWorkspace({
                       ref.toUpperCase().includes("FAIL");
                     if (isFailedAttemptRef && activeAlert.relatedRawEmailId) {
                       return (
-                        <button
+                        <ReferenceChip
                           key={ref}
-                          type="button"
-                          onClick={() => setSelectedEmailId(activeAlert.relatedRawEmailId)}
+                          reference={ref}
                           title="View email notification"
-                          className="font-mono text-[11px] px-2 py-0.5 rounded bg-brand-accent-soft text-brand-accent hover:bg-brand-primary-soft transition-colors cursor-pointer"
-                        >
-                          {ref}
-                        </button>
+                          onClick={() => setSelectedEmailId(activeAlert.relatedRawEmailId)}
+                        />
                       );
                     }
                     return (
-                      <Link
+                      <ReferenceChip
                         key={ref}
+                        reference={ref}
                         href={`/transactions?company=${activeAlert.companySlug}`}
-                        className="font-mono text-[11px] px-2 py-0.5 rounded bg-brand-accent-soft text-brand-accent hover:bg-brand-primary-soft transition-colors"
-                      >
-                        {ref}
-                      </Link>
+                      />
                     );
                   })}
 
@@ -517,7 +537,7 @@ export function RiskAlertsWorkspace({
                         className="p-3.5 rounded-xl bg-surface-subtle/75 text-sm"
                       >
                         <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-                          <span className="font-mono text-[11px]">
+                          <span className="text-xs font-medium text-ink-primary">
                             {obs.author_email}
                           </span>
                           <span className="tabular-nums">
@@ -538,21 +558,10 @@ export function RiskAlertsWorkspace({
                 )}
               </div>
 
-              {feedback && (
-                <div
-                  className={`p-3 rounded-lg text-xs flex items-start gap-2 ${
-                    feedback.type === "ok"
-                      ? "bg-status-healthy-bg text-status-healthy"
-                      : "bg-status-critical-bg text-status-critical"
-                  }`}
-                >
-                  {feedback.type === "ok" ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.65} />
-                  ) : (
-                    <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.65} />
-                  )}
-                  <p>{feedback.text}</p>
-                </div>
+              {actionError && (
+                <InlineNotice tone="error" compact>
+                  {actionError}
+                </InlineNotice>
               )}
 
               {/* Observation & Resolution Form (Officers Only) */}
@@ -611,7 +620,7 @@ export function RiskAlertsWorkspace({
                         type="button"
                         disabled={updatingStatus}
                         onClick={() => void handleStatusToggle("open")}
-                        className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-status-warning-bg text-status-warning hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                        className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary hover:bg-surface-subtle disabled:opacity-60 cursor-pointer"
                       >
                         <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.65} />
                         <span>{updatingStatus ? "Updating..." : "Reopen alert"}</span>
@@ -635,6 +644,7 @@ export function RiskAlertsWorkspace({
         emailId={selectedEmailId}
         onClose={() => setSelectedEmailId(null)}
       />
+      <ActionToast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

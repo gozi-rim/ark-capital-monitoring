@@ -136,7 +136,7 @@ export function CashFlowCharts({
           {mode === "cashflow" ? (
             <div className="flex items-center gap-4 text-xs text-ink-secondary">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#0f8a6b]" />
+                <span className="h-2 w-2 rounded-full bg-[#1d6f5d]" />
                 Inflows
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -152,7 +152,7 @@ export function CashFlowCharts({
               </span>
               {typeof liquidityFloorKobo === "number" && (
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-0.5 w-3 bg-[#b42318]" />
+                  <span className="h-0.5 w-3 bg-[#8f2432]" />
                   Liquidity floor
                 </span>
               )}
@@ -192,8 +192,8 @@ export function CashFlowCharts({
             <AreaChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id={inflowGradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0f8a6b" stopOpacity={0.12} />
-                  <stop offset="100%" stopColor="#0f8a6b" stopOpacity={0} />
+                  <stop offset="0%" stopColor="#1d6f5d" stopOpacity={0.12} />
+                  <stop offset="100%" stopColor="#1d6f5d" stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id={outflowGradId} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#1b4f8a" stopOpacity={0.1} />
@@ -224,10 +224,10 @@ export function CashFlowCharts({
                 type="monotone"
                 dataKey="inflowsKobo"
                 name="Inflows"
-                stroke="#0f8a6b"
+                stroke="#1d6f5d"
                 strokeWidth={1.85}
                 fill={`url(#${inflowGradId})`}
-                activeDot={{ r: 4, fill: "#0f8a6b", stroke: "#ffffff", strokeWidth: 2 }}
+                activeDot={{ r: 4, fill: "#1d6f5d", stroke: "#ffffff", strokeWidth: 2 }}
               />
               <Area
                 type="monotone"
@@ -271,12 +271,12 @@ export function CashFlowCharts({
               {typeof liquidityFloorKobo === "number" && (
                 <ReferenceLine
                   y={liquidityFloorKobo}
-                  stroke="#b42318"
+                  stroke="#8f2432"
                   strokeDasharray="4 4"
                   label={{
                     value: `Floor ${formatNgnCompact(liquidityFloorKobo)}`,
                     position: "insideTopRight",
-                    fill: "#b42318",
+                    fill: "#8f2432",
                     fontSize: 11,
                   }}
                 />

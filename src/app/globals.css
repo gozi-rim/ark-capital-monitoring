@@ -9,7 +9,7 @@
   --brand-primary-hover: #173b5e;
   --brand-primary-soft: #eef3f9;
   --brand-accent: #1b4f8a;
-  --brand-accent-soft: #eff5fc;
+  --brand-accent-soft: #edf3fa;
 
   --surface-canvas: #ffffff;
   --surface-sidebar: #f8fafc;
@@ -24,21 +24,21 @@
   --ink-secondary: #475467;
   --ink-muted: #7d899b;
 
-  --status-healthy: #116b41;
-  --status-healthy-bg: #eaf7f0;
-  --status-healthy-border: #cdecd9;
+  --status-healthy: #165b4c;
+  --status-healthy-bg: #eef6f4;
+  --status-healthy-border: #cce2dc;
 
-  --status-warning: #9a5b0b;
-  --status-warning-bg: #fef5e7;
-  --status-warning-border: #f8dfb5;
+  --status-warning: #7c5218;
+  --status-warning-bg: #f8f4ec;
+  --status-warning-border: #e6dac4;
 
-  --status-critical: #b42318;
-  --status-critical-bg: #fdeeee;
-  --status-critical-border: #f9d2d0;
+  --status-critical: #8f2432;
+  --status-critical-bg: #f9f1f3;
+  --status-critical-border: #e9d2d6;
 
   --status-neutral: #475467;
-  --status-neutral-bg: #f1f4f9;
-  --status-neutral-border: #e2e8f0;
+  --status-neutral-bg: #f2f5f9;
+  --status-neutral-border: #dce4ee;
 }
 
 /*
@@ -177,6 +177,17 @@ body {
   }
 }
 
+@keyframes ark-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .motion-hero {
   animation: ark-fade-up 520ms var(--ease-out-expo) both;
 }
@@ -211,6 +222,10 @@ body {
 
 .motion-dropdown {
   animation: ark-dropdown 180ms var(--ease-out-expo) both;
+}
+
+.motion-toast {
+  animation: ark-toast-in 200ms var(--ease-out-expo) both;
 }
 
 .btn-press {
@@ -250,7 +265,8 @@ body {
   .motion-hero,
   .motion-drawer-right,
   .motion-drawer-left,
-  .motion-dropdown {
+  .motion-dropdown,
+  .motion-toast {
     animation: ark-fade-in 150ms ease both;
     animation-delay: 0ms;
   }

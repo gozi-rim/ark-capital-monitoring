@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { AlertCircle, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { useCallback, useState, type FormEvent } from "react";
+import { ArrowLeft } from "lucide-react";
 import { CompanyInlineBrief } from "@/components/ai/CompanyInlineBrief";
+import { ActionToast, type ToastState } from "@/components/shared/ActionToast";
 import { CashFlowCharts } from "@/components/shared/CashFlowCharts";
+import { InlineNotice } from "@/components/shared/InlineNotice";
 import { MoneyAmount } from "@/components/shared/MoneyAmount";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import {
   AlertStatusBadge,
+  LiquidityStatusBadge,
   SeverityBadge,
   TxTypeBadge,
 } from "@/components/shared/StatusBadge";
@@ -65,7 +68,8 @@ export function CompanyProfileView({
   );
 
   const [saving, setSaving] = useState(false);
-  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const isOfficer = userRole === "monitoring_officer";
@@ -74,7 +78,6 @@ export function CompanyProfileView({
     event.preventDefault();
     setSaving(true);
     setSaveError(null);
-    setSaveMessage(null);
 
     try {
       const response = await fetch(`/api/companies/${snapshot.slug}/thresholds`, {
@@ -107,9 +110,11 @@ export function CompanyProfileView({
         insertedCount: number;
         removedStaleOpenCount: number;
       };
-      setSaveMessage(
-        `Saved and re-evaluated (${sync.evaluatedCount} matched, ${sync.insertedCount} added, ${sync.removedStaleOpenCount} cleared).`
-      );
+      setToast({
+        id: Date.now(),
+        text: `Thresholds updated (${sync.evaluatedCount} matched, ${sync.insertedCount} added, ${sync.removedStaleOpenCount} cleared).`,
+        tone: "success",
+      });
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Network error saving thresholds.");
     } finally {
@@ -150,25 +155,30 @@ export function CompanyProfileView({
             </h1>
             <p className="mt-1 text-xs text-ink-muted tabular-nums">
               {snapshot.bankName} ·{" "}
-              <span className="font-mono">{snapshot.maskedLabel}</span> · Opening{" "}
-              {formatNgn(snapshot.openingBalanceKobo)} on {snapshot.openingBalanceDate}
+              <span className="tabular-nums tracking-[0.015em]">
+                {snapshot.maskedLabel}
+              </span>{" "}
+              · Opening {formatNgn(snapshot.openingBalanceKobo)} on{" "}
+              {snapshot.openingBalanceDate}
             </p>
           </div>
-          <span
-            className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium self-start sm:self-auto ${
+          <LiquidityStatusBadge
+            status={
               snapshot.isCurrentlyBelowLiquidityFloor
-                ? "bg-status-critical-bg text-status-critical"
+                ? "critical"
                 : snapshot.historicalBreachDaysCount > 0
-                  ? "bg-status-warning-bg text-status-warning"
-                  : "bg-status-healthy-bg text-status-healthy"
-            }`}
-          >
-            {snapshot.isCurrentlyBelowLiquidityFloor
-              ? "Below liquidity floor"
-              : snapshot.historicalBreachDaysCount > 0
-                ? `Watch (${snapshot.historicalBreachDaysCount} prior breach days)`
-                : "Healthy"}
-          </span>
+                  ? "watch"
+                  : "healthy"
+            }
+            label={
+              snapshot.isCurrentlyBelowLiquidityFloor
+                ? "Below liquidity floor"
+                : snapshot.historicalBreachDaysCount > 0
+                  ? `Watch (${snapshot.historicalBreachDaysCount} prior breach days)`
+                  : "Healthy"
+            }
+            className="self-start sm:self-auto"
+          />
         </div>
       </div>
 
@@ -200,7 +210,9 @@ export function CompanyProfileView({
                         : "text-status-critical"
                     }`}
                   >
-                    <span className="font-mono text-ink-muted">{latestRep.reference}</span>{" "}
+                    <span className="tabular-nums tracking-[0.015em] text-ink-muted">
+                      {latestRep.reference}
+                    </span>{" "}
                     ·{" "}
                     {latestRep.discrepancyKobo === 0
                       ? `${snapshot.exactReportedMatchCount}/${snapshot.reportedBalanceCount} matched`
@@ -276,7 +288,7 @@ export function CompanyProfileView({
                 {formatNgn(snapshot.minEstimatedBalanceKobo)}
               </strong>
               {snapshot.minEstimatedBalanceRef && (
-                <span className="ml-1 font-mono text-[11px]">
+                <span className="ml-1 tabular-nums tracking-[0.015em] text-[11px]">
                   ({snapshot.minEstimatedBalanceRef})
                 </span>
               )}
@@ -328,7 +340,7 @@ export function CompanyProfileView({
                     <div
                       className={`h-full rounded-full ${
                         cp.sharePct >= snapshot.concentrationPctThreshold
-                          ? "bg-[#d97706]"
+                          ? "bg-status-warning"
                           : "bg-brand-primary"
                       }`}
                       style={{ width: `${Math.min(cp.sharePct, 100)}%` }}
@@ -363,7 +375,7 @@ export function CompanyProfileView({
                 <div className="mt-2 flex items-center gap-3">
                   <div className="flex-1 h-1.5 bg-surface-subtle rounded-full overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#0f8a6b]"
+                      className="h-full rounded-full bg-[#1d6f5d]"
                       style={{ width: `${Math.min(cp.sharePct, 100)}%` }}
                     />
                   </div>
@@ -391,17 +403,9 @@ export function CompanyProfileView({
         </div>
 
         {saveError && (
-          <div className="mb-4 p-3 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-            <p>{saveError}</p>
-          </div>
-        )}
-
-        {saveMessage && (
-          <div className="mb-4 p-3 rounded-lg bg-status-healthy-bg text-sm text-status-healthy flex items-start gap-2">
-            <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-            <p>{saveMessage}</p>
-          </div>
+          <InlineNotice tone="error" className="mb-4">
+            {saveError}
+          </InlineNotice>
         )}
 
         <form onSubmit={handleSaveThresholds} className="space-y-5">
@@ -562,16 +566,22 @@ export function CompanyProfileView({
       </section>
 
       {failedAttempts.length > 0 && (
-        <section className="bg-status-critical-bg/50 border border-status-critical-border rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-status-critical-border/70">
-            <h2 className="text-[14px] font-semibold text-status-critical">
-              Unsuccessful Debit Attempts ({failedAttempts.length})
-            </h2>
+        <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-border-subtle">
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-status-critical shrink-0"
+              />
+              <h2 className="text-[14px] font-semibold text-ink-primary">
+                Unsuccessful Debit Attempts ({failedAttempts.length})
+              </h2>
+            </div>
             <p className="mt-0.5 text-xs text-ink-secondary">
               Excluded from balances and cash flows.
             </p>
           </div>
-          <div className="divide-y divide-status-critical-border/50 bg-white">
+          <div className="divide-y divide-border-subtle">
             {failedAttempts.map((item) => (
               <div
                 key={item.rawEmailId}
@@ -579,7 +589,7 @@ export function CompanyProfileView({
               >
                 <div className="min-w-0">
                   <p className="text-[13px] font-medium text-ink-primary">
-                    <span className="font-mono text-xs mr-2 text-ink-muted">
+                    <span className="tabular-nums tracking-[0.015em] text-xs mr-2 text-ink-muted">
                       {item.reference ?? "N/A"}
                     </span>
                     {cleanDisplayText(item.subject)}
@@ -633,7 +643,7 @@ export function CompanyProfileView({
                   <td className="px-6 py-3 text-xs text-ink-secondary whitespace-nowrap tabular-nums">
                     {formatWatDateTime(tx.transactionTimestampIso)}
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs text-ink-primary whitespace-nowrap">
+                  <td className="px-4 py-3 tabular-nums tracking-[0.015em] text-xs font-medium text-ink-primary whitespace-nowrap">
                     {tx.reference}
                   </td>
                   <td className="px-4 py-3">
@@ -675,6 +685,7 @@ export function CompanyProfileView({
         emailId={selectedEmailId}
         onClose={() => setSelectedEmailId(null)}
       />
+      <ActionToast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

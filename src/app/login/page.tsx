@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { LoginShowcase } from "@/components/auth/LoginShowcase";
 import { ArkLogo } from "@/components/brand/ArkLogo";
+import { InlineNotice } from "@/components/shared/InlineNotice";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -82,17 +83,15 @@ export default function LoginPage() {
             </h1>
 
             {!configured && (
-              <div className="mt-5 p-3.5 rounded-lg bg-status-warning-bg text-sm text-status-warning flex items-start gap-2.5">
-                <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-                <p>Database credentials are not configured in this environment.</p>
-              </div>
+              <InlineNotice tone="warning" className="mt-5">
+                Database credentials are not configured in this environment.
+              </InlineNotice>
             )}
 
             {error && (
-              <div className="mt-5 p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
-                <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-                <p>{error}</p>
-              </div>
+              <InlineNotice tone="error" className="mt-5">
+                {error}
+              </InlineNotice>
             )}
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">

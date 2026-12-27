@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, ChevronLeft, ChevronRight, RotateCcw, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw, Search } from "lucide-react";
+import { InlineNotice } from "@/components/shared/InlineNotice";
 import { MoneyAmount } from "@/components/shared/MoneyAmount";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import { TxTypeBadge } from "@/components/shared/StatusBadge";
@@ -271,10 +272,9 @@ export function TransactionRegister({
       )}
 
       {error && (
-        <div className="p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
-          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-          <p>{error}</p>
-        </div>
+        <InlineNotice tone="error">
+          {error}
+        </InlineNotice>
       )}
 
       {/* Register Table */}
@@ -335,10 +335,13 @@ export function TransactionRegister({
                           className="text-[11px] text-ink-muted truncate"
                           title={`${tx.bankName} · ${tx.maskedLabel}`}
                         >
-                          {tx.bankName} · <span className="font-mono">{tx.maskedLabel}</span>
+                          {tx.bankName} ·{" "}
+                          <span className="tabular-nums tracking-[0.015em]">
+                            {tx.maskedLabel}
+                          </span>
                         </p>
                       </td>
-                      <td className="px-2 py-2.5 font-mono text-[11.5px] font-medium text-ink-primary whitespace-nowrap">
+                      <td className="px-2 py-2.5 tabular-nums tracking-[0.015em] text-[11.5px] font-medium text-ink-primary whitespace-nowrap">
                         {tx.reference}
                       </td>
                       <td className="px-2 py-2.5 whitespace-nowrap">

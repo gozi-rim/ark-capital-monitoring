@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, Mail, X } from "lucide-react";
+import { Mail, X } from "lucide-react";
+import { InlineNotice } from "@/components/shared/InlineNotice";
 import { cleanDisplayText } from "@/lib/format/display";
 import { DispositionBadge } from "./StatusBadge";
 import type { EmailDisposition } from "@/lib/types/database";
@@ -127,10 +128,9 @@ export function RawEmailDrawer({
         {loading ? (
           <p className="py-10 text-sm text-ink-muted">Loading message...</p>
         ) : error ? (
-          <div className="mt-5 p-3.5 rounded-lg bg-status-critical-bg text-sm text-status-critical flex items-start gap-2.5">
-            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.65} />
-            <p>{error}</p>
-          </div>
+          <InlineNotice tone="error" className="mt-5">
+            {error}
+          </InlineNotice>
         ) : email ? (
           <div className="mt-5 space-y-6 text-sm">
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 bg-surface-subtle rounded-xl p-4">
