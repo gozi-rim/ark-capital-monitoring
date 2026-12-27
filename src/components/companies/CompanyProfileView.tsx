@@ -177,9 +177,6 @@ export function CompanyProfileView({
             <p className="mt-1.5 text-[28px] font-semibold tracking-[-0.03em] text-ink-primary">
               <MoneyAmount kobo={snapshot.estimatedCurrentBalanceKobo} />
             </p>
-            <p className="mt-1 text-xs text-ink-muted tabular-nums">
-              Opening + {snapshot.transactionCount} posted transactions
-            </p>
           </div>
 
           <div className="pt-4 border-t border-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
@@ -190,21 +187,11 @@ export function CompanyProfileView({
                   <p className="mt-1 text-[16px] font-semibold text-ink-primary">
                     <MoneyAmount kobo={latestRep.amountKobo} />
                   </p>
-                  <p
-                    className={`mt-1 text-[11px] tabular-nums ${
-                      latestRep.discrepancyKobo === 0
-                        ? "text-status-healthy"
-                        : "text-status-critical"
-                    }`}
-                  >
-                    <span className="tabular-nums tracking-[0.015em] text-ink-muted">
-                      {latestRep.reference}
-                    </span>{" "}
-                    ·{" "}
-                    {latestRep.discrepancyKobo === 0
-                      ? `${snapshot.exactReportedMatchCount}/${snapshot.reportedBalanceCount} matched`
-                      : `Variance ${formatNgn(latestRep.discrepancyKobo, { showSign: true })}`}
-                  </p>
+                  {latestRep.discrepancyKobo !== 0 && (
+                    <p className="mt-1 text-[11px] tabular-nums text-status-critical">
+                      Variance {formatNgn(latestRep.discrepancyKobo, { showSign: true })}
+                    </p>
+                  )}
                 </>
               ) : (
                 <p className="mt-1 text-sm text-ink-muted">Not reported</p>
@@ -215,15 +202,6 @@ export function CompanyProfileView({
               <p className="text-xs text-ink-muted">Liquidity floor</p>
               <p className="mt-1 text-[16px] font-semibold text-ink-primary">
                 <MoneyAmount kobo={snapshot.liquidityFloorKobo} />
-              </p>
-              <p
-                className={`mt-1 text-[11px] tabular-nums ${
-                  snapshot.liquidityHeadroomKobo >= 0
-                    ? "text-status-healthy"
-                    : "text-status-critical"
-                }`}
-              >
-                Buffer {formatNgn(snapshot.liquidityHeadroomKobo, { showSign: true })}
               </p>
             </div>
           </div>
@@ -241,9 +219,6 @@ export function CompanyProfileView({
             >
               <MoneyAmount kobo={snapshot.netCashFlowKobo} showSign />
             </p>
-            <p className="mt-1 text-xs text-ink-muted tabular-nums">
-              Net flow across {snapshot.transactionCount} transactions
-            </p>
           </div>
 
           <div className="pt-4 border-t border-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
@@ -252,9 +227,6 @@ export function CompanyProfileView({
               <p className="mt-1 text-[16px] font-semibold text-ink-primary">
                 <MoneyAmount kobo={snapshot.totalInflowsKobo} />
               </p>
-              <p className="mt-1 text-[11px] text-ink-muted tabular-nums">
-                {snapshot.creditCount} credit{snapshot.creditCount === 1 ? "" : "s"}
-              </p>
             </div>
 
             <div>
@@ -262,30 +234,7 @@ export function CompanyProfileView({
               <p className="mt-1 text-[16px] font-semibold text-ink-primary">
                 <MoneyAmount kobo={snapshot.totalOutflowsKobo} />
               </p>
-              <p className="mt-1 text-[11px] text-ink-muted tabular-nums">
-                {snapshot.debitCount} debit{snapshot.debitCount === 1 ? "" : "s"}
-              </p>
             </div>
-          </div>
-
-          <div className="pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted tabular-nums">
-            <span>
-              Period low:{" "}
-              <strong className="font-semibold text-ink-primary">
-                {formatNgn(snapshot.minEstimatedBalanceKobo)}
-              </strong>
-              {snapshot.minEstimatedBalanceRef && (
-                <span className="ml-1 tabular-nums tracking-[0.015em] text-[11px]">
-                  ({snapshot.minEstimatedBalanceRef})
-                </span>
-              )}
-            </span>
-            <span>
-              Period high:{" "}
-              <strong className="font-semibold text-ink-primary">
-                {formatNgn(snapshot.maxEstimatedBalanceKobo)}
-              </strong>
-            </span>
           </div>
         </div>
       </section>
@@ -333,8 +282,8 @@ export function CompanyProfileView({
                       style={{ width: `${Math.min(cp.sharePct, 100)}%` }}
                     />
                   </div>
-                  <span className="text-[11px] text-ink-muted w-24 text-right">
-                    {cp.sharePct.toFixed(1)}% · {cp.transactionCount} txns
+                  <span className="text-[11px] text-ink-muted w-12 shrink-0 text-right whitespace-nowrap">
+                    {cp.sharePct.toFixed(1)}%
                   </span>
                 </div>
               </div>
@@ -366,8 +315,8 @@ export function CompanyProfileView({
                       style={{ width: `${Math.min(cp.sharePct, 100)}%` }}
                     />
                   </div>
-                  <span className="text-[11px] text-ink-muted w-24 shrink-0 text-right whitespace-nowrap">
-                    {cp.sharePct.toFixed(1)}% · {cp.transactionCount} txns
+                  <span className="text-[11px] text-ink-muted w-12 shrink-0 text-right whitespace-nowrap">
+                    {cp.sharePct.toFixed(1)}%
                   </span>
                 </div>
               </div>
@@ -382,11 +331,11 @@ export function CompanyProfileView({
           <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
             Risk Thresholds
           </h2>
-          <p className="mt-1 text-xs text-ink-muted">
-            {isOfficer
-              ? "Changes re-evaluate open alerts immediately."
-              : "Read-only for company analyst access."}
-          </p>
+          {!isOfficer && (
+            <p className="mt-1 text-xs text-ink-muted">
+              Read-only for company analyst access.
+            </p>
+          )}
         </div>
 
         {saveError && (
@@ -560,9 +509,6 @@ export function CompanyProfileView({
             <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
               Unsuccessful Debit Attempts ({failedAttempts.length})
             </h2>
-            <p className="mt-0.5 text-xs text-ink-secondary">
-              Excluded from balances and cash flows.
-            </p>
           </div>
           <div className="divide-y divide-border-subtle">
             {failedAttempts.map((item) => (

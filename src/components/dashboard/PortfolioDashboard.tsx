@@ -20,7 +20,6 @@ import {
   formatWatShortDate,
   RISK_RULE_LABELS,
 } from "@/lib/format/display";
-import { formatNgn } from "@/lib/ingestion/money";
 import type { UserRole } from "@/lib/types/database";
 
 interface RecentTxItem {
@@ -42,7 +41,6 @@ export function PortfolioDashboard({
   recentTransactions,
   openAlerts,
   alertCounts,
-  companyAlertCounts,
   userRole = "company_analyst",
 }: {
   snapshot: PortfolioFinancialSnapshot;
@@ -54,7 +52,7 @@ export function PortfolioDashboard({
     mediumOpen: number;
     resolved: number;
   };
-  companyAlertCounts: Record<string, { open: number; high: number }>;
+  companyAlertCounts?: Record<string, { open: number; high: number }>;
   userRole?: UserRole;
 }) {
   const [selectedEmailId, setSelectedEmailId] = useState<string | null>(null);
@@ -74,7 +72,7 @@ export function PortfolioDashboard({
   const periodLabel =
     firstDate && lastDate
       ? `${formatWatShortDate(firstDate)} to ${formatWatShortDate(lastDate)} ${lastDate.slice(0, 4)} · NGN`
-      : "NGN";
+      : null;
 
   return (
     <div className="space-y-9">
@@ -84,7 +82,9 @@ export function PortfolioDashboard({
           <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-ink-primary">
             Overview
           </h1>
-          <p className="mt-1 text-sm text-ink-muted tabular-nums">{periodLabel}</p>
+          {periodLabel && (
+            <p className="mt-1 text-sm text-ink-muted tabular-nums">{periodLabel}</p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto shrink-0">
@@ -118,9 +118,6 @@ export function PortfolioDashboard({
             <p className="mt-2 text-[25px] font-semibold tracking-[-0.025em] text-ink-primary">
               <MoneyAmount kobo={snapshot.totalEstimatedBalanceKobo} />
             </p>
-            <p className="mt-1 text-xs text-ink-muted tabular-nums">
-              Reported {formatNgn(snapshot.totalLatestReportedBalanceKobo)}
-            </p>
           </div>
 
           <div>
@@ -130,9 +127,6 @@ export function PortfolioDashboard({
             <p className="mt-2 text-[25px] font-semibold tracking-[-0.025em] text-ink-primary">
               <MoneyAmount kobo={snapshot.totalInflowsKobo} />
             </p>
-            <p className="mt-1 text-xs text-ink-muted tabular-nums">
-              {snapshot.totalCredits} credit transaction{snapshot.totalCredits === 1 ? "" : "s"}
-            </p>
           </div>
 
           <div>
@@ -141,9 +135,6 @@ export function PortfolioDashboard({
             </p>
             <p className="mt-2 text-[25px] font-semibold tracking-[-0.025em] text-ink-primary">
               <MoneyAmount kobo={snapshot.totalOutflowsKobo} />
-            </p>
-            <p className="mt-1 text-xs text-ink-muted tabular-nums">
-              {snapshot.totalDebits} debit transaction{snapshot.totalDebits === 1 ? "" : "s"}
             </p>
           </div>
 
@@ -157,9 +148,6 @@ export function PortfolioDashboard({
               }`}
             >
               <MoneyAmount kobo={snapshot.netCashFlowKobo} showSign />
-            </p>
-            <p className="mt-1 text-xs text-ink-muted tabular-nums">
-              {alertCounts.totalOpen} open alerts · {alertCounts.highOpen} high
             </p>
           </div>
         </div>
@@ -185,7 +173,6 @@ export function PortfolioDashboard({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {snapshot.companies.map((company: CompanyFinancialSnapshot) => {
-            const counts = companyAlertCounts[company.companyId] ?? { open: 0, high: 0 };
             const latestRep = company.latestReportedBankBalance;
 
             return (
@@ -238,18 +225,7 @@ export function PortfolioDashboard({
                   </div>
                 </dl>
 
-                <div className="mt-4 pt-3.5 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-ink-muted tabular-nums">
-                    {counts.open} open alert{counts.open === 1 ? "" : "s"}
-                    {counts.high > 0 && (
-                      <span className="ml-1 text-ink-secondary">
-                        ({counts.high} high)
-                      </span>
-                    )}
-                    {latestRep && latestRep.discrepancyKobo === 0 && (
-                      <span className="ml-2 text-ink-muted">· Reconciled</span>
-                    )}
-                  </span>
+                <div className="mt-4 pt-3.5 border-t border-border-subtle flex items-center justify-end text-xs">
                   <span className="inline-flex items-center gap-1 font-medium text-brand-accent">
                     <span>View profile</span>
                     <ArrowRight

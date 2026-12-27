@@ -465,9 +465,6 @@ export function IntelligenceWorkspace({
               <p className="text-sm font-medium text-ink-primary">
                 No brief for this snapshot yet.
               </p>
-              <p className="mt-1 text-xs text-ink-muted">
-                Generate a brief to review summary metrics, risks, and actions.
-              </p>
             </div>
           ) : (
             <article className="bg-white border border-border-subtle rounded-xl overflow-hidden divide-y divide-border-subtle">

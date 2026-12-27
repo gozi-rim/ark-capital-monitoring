@@ -149,8 +149,6 @@ export function RiskAlertsWorkspace({
     return {
       all: alerts.length,
       open: alerts.filter((a) => a.status === "open").length,
-      highOpen: alerts.filter((a) => a.status === "open" && a.severity === "high").length,
-      mediumOpen: alerts.filter((a) => a.status === "open" && a.severity === "medium").length,
       resolved: alerts.filter((a) => a.status === "resolved").length,
     };
   }, [alerts]);
@@ -296,12 +294,6 @@ export function RiskAlertsWorkspace({
         </div>
 
         <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 pb-3 lg:pb-2 w-full lg:w-auto">
-          <p className="hidden xl:block text-xs text-ink-muted tabular-nums mr-2">
-            <span className="font-medium text-ink-primary">{counts.highOpen}</span> high
-            <span className="mx-1.5 text-border-strong">/</span>
-            <span className="font-medium text-ink-primary">{counts.mediumOpen}</span> medium
-          </p>
-
           <select
             aria-label="Company"
             value={companyFilter}
@@ -390,13 +382,8 @@ export function RiskAlertsWorkspace({
                     <p className="mt-1 text-[13px] font-medium text-ink-primary">
                       {alert.title}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-ink-muted flex items-center justify-between gap-2">
-                      <span>{RISK_RULE_LABELS[alert.ruleType]}</span>
-                      <span className="tabular-nums">
-                        {alert.observations.length > 0
-                          ? `${alert.observations.length} note${alert.observations.length === 1 ? "" : "s"}`
-                          : ""}
-                      </span>
+                    <p className="mt-0.5 text-[11px] text-ink-muted">
+                      {RISK_RULE_LABELS[alert.ruleType]}
                     </p>
                   </button>
                 );

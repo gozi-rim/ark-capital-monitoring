@@ -195,9 +195,6 @@ export function UploadBatchPanel({
             <p className="mt-3.5 text-sm font-medium text-ink-primary">
               Drop a .csv or .mbox export here, or browse files
             </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Bank A and Bank B formats · duplicates skipped · max 10 MB
-            </p>
 
             <label className="mt-5 inline-flex items-center px-4 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors cursor-pointer">
               <input
@@ -274,9 +271,6 @@ export function UploadBatchPanel({
             <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
               Upload Batches
             </h2>
-            <span className="text-xs text-ink-muted tabular-nums">
-              {batches.length} batch{batches.length === 1 ? "" : "es"}
-            </span>
           </div>
 
           <div className="overflow-x-auto">

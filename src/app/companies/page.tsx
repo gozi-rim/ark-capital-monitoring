@@ -101,11 +101,6 @@ export default async function CompaniesPage() {
                     <dt className="text-xs text-ink-muted">Open alerts</dt>
                     <dd className="mt-1 text-[15px] font-semibold text-ink-primary tabular-nums">
                       {alertCounts.open}
-                      {alertCounts.high > 0 && (
-                        <span className="ml-1.5 text-xs font-normal text-ink-muted">
-                          ({alertCounts.high} high)
-                        </span>
-                      )}
                     </dd>
                   </div>
                 </dl>
