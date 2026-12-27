@@ -7,7 +7,6 @@ import { ActionToast, type ToastState } from "@/components/shared/ActionToast";
 import { InlineNotice } from "@/components/shared/InlineNotice";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import {
-  LiquidityStatusBadge,
   ReferenceChip,
   SeverityBadge,
 } from "@/components/shared/StatusBadge";
@@ -46,7 +45,7 @@ function buildMarkdownReport(
     "## Executive Summary",
     brief.executiveSummary,
     "",
-    `## Liquidity Assessment (${brief.liquidityAssessment.statusLabel})`,
+    "## Liquidity Assessment",
     brief.liquidityAssessment.narrative,
     ...(brief.liquidityAssessment.citedRefs.length > 0
       ? [`Cited references: ${brief.liquidityAssessment.citedRefs.join(", ")}`]
@@ -136,14 +135,6 @@ const PRIORITY_STYLES: Record<
     cls: "font-medium text-ink-secondary",
   },
 };
-
-function mapLiquidityStatus(
-  label: "Healthy" | "Watch" | "Elevated Risk"
-): "healthy" | "watch" | "critical" {
-  if (label === "Elevated Risk") return "critical";
-  if (label === "Watch") return "watch";
-  return "healthy";
-}
 
 export function IntelligenceWorkspace({
   companyOptions,
@@ -492,17 +483,9 @@ export function IntelligenceWorkspace({
                     </p>
                   </div>
                   <div className="lg:col-span-5 pt-5 lg:pt-0 lg:pl-6 border-t lg:border-t-0 lg:border-l border-border-subtle">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-ink-muted">
-                        Liquidity assessment
-                      </span>
-                      <LiquidityStatusBadge
-                        status={mapLiquidityStatus(
-                          briefData.brief.liquidityAssessment.statusLabel
-                        )}
-                        label={briefData.brief.liquidityAssessment.statusLabel}
-                      />
-                    </div>
+                    <span className="block text-xs font-medium text-ink-muted">
+                      Liquidity assessment
+                    </span>
                     <p className="mt-2 text-[13px] text-ink-primary leading-relaxed">
                       {briefData.brief.liquidityAssessment.narrative}
                     </p>

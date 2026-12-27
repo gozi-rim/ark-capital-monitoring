@@ -99,29 +99,6 @@ export function DispositionBadge({ disposition }: { disposition: EmailDispositio
   );
 }
 
-export function LiquidityStatusBadge({
-  status,
-  label,
-  className = "",
-}: {
-  status: "healthy" | "watch" | "critical";
-  label: string;
-  className?: string;
-}) {
-  const colorClass =
-    status === "critical"
-      ? "font-semibold text-status-critical"
-      : status === "watch"
-        ? "font-medium text-status-warning"
-        : "font-medium text-status-healthy";
-
-  return (
-    <span className={`text-xs whitespace-nowrap ${colorClass} ${className}`}>
-      {label}
-    </span>
-  );
-}
-
 const REFERENCE_INTERACTIVE_CLS =
   "inline-flex items-center text-xs font-semibold text-brand-accent hover:text-brand-primary underline decoration-brand-accent/35 underline-offset-4 hover:decoration-brand-primary tracking-[0.015em] tabular-nums transition-colors cursor-pointer whitespace-nowrap";
 

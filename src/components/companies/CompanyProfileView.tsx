@@ -11,7 +11,6 @@ import { MoneyAmount } from "@/components/shared/MoneyAmount";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import {
   AlertStatusBadge,
-  LiquidityStatusBadge,
   SeverityBadge,
   TxTypeBadge,
 } from "@/components/shared/StatusBadge";
@@ -162,23 +161,11 @@ export function CompanyProfileView({
               {snapshot.openingBalanceDate}
             </p>
           </div>
-          <LiquidityStatusBadge
-            status={
-              snapshot.isCurrentlyBelowLiquidityFloor
-                ? "critical"
-                : snapshot.historicalBreachDaysCount > 0
-                  ? "watch"
-                  : "healthy"
-            }
-            label={
-              snapshot.isCurrentlyBelowLiquidityFloor
-                ? "Below liquidity floor"
-                : snapshot.historicalBreachDaysCount > 0
-                  ? `Watch (${snapshot.historicalBreachDaysCount} prior breach days)`
-                  : "Healthy"
-            }
-            className="self-start sm:self-auto"
-          />
+          {snapshot.isCurrentlyBelowLiquidityFloor && snapshot.transactionCount > 0 && (
+            <span className="text-xs font-semibold text-status-critical whitespace-nowrap self-start sm:self-auto">
+              Below liquidity floor
+            </span>
+          )}
         </div>
       </div>
 

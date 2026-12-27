@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { MoneyAmount } from "@/components/shared/MoneyAmount";
-import { LiquidityStatusBadge } from "@/components/shared/StatusBadge";
 import {
   getAuthenticatedContext,
   loadPortfolioOverviewData,
@@ -60,23 +59,11 @@ export default async function CompaniesPage() {
                       </span>
                     </p>
                   </div>
-                  <LiquidityStatusBadge
-                    status={
-                      company.isCurrentlyBelowLiquidityFloor
-                        ? "critical"
-                        : company.historicalBreachDaysCount > 0
-                          ? "watch"
-                          : "healthy"
-                    }
-                    label={
-                      company.isCurrentlyBelowLiquidityFloor
-                        ? "Below floor"
-                        : company.historicalBreachDaysCount > 0
-                          ? "Watch"
-                          : "Healthy"
-                    }
-                    className="shrink-0"
-                  />
+                  {company.isCurrentlyBelowLiquidityFloor && company.transactionCount > 0 && (
+                    <span className="text-xs font-semibold text-status-critical whitespace-nowrap shrink-0">
+                      Below floor
+                    </span>
+                  )}
                 </div>
 
                 <dl className="mt-5 pt-5 border-t border-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">

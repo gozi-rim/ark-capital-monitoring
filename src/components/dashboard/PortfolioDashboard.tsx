@@ -7,7 +7,6 @@ import { CashFlowCharts } from "@/components/shared/CashFlowCharts";
 import { MoneyAmount } from "@/components/shared/MoneyAmount";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
 import {
-  LiquidityStatusBadge,
   SeverityBadge,
   TxTypeBadge,
 } from "@/components/shared/StatusBadge";
@@ -207,23 +206,11 @@ export function PortfolioDashboard({
                       </span>
                     </p>
                   </div>
-                  <LiquidityStatusBadge
-                    status={
-                      company.isCurrentlyBelowLiquidityFloor
-                        ? "critical"
-                        : company.historicalBreachDaysCount > 0
-                          ? "watch"
-                          : "healthy"
-                    }
-                    label={
-                      company.isCurrentlyBelowLiquidityFloor
-                        ? "Below floor"
-                        : company.historicalBreachDaysCount > 0
-                          ? "Watch"
-                          : "Healthy"
-                    }
-                    className="shrink-0"
-                  />
+                  {company.isCurrentlyBelowLiquidityFloor && company.transactionCount > 0 && (
+                    <span className="text-xs font-semibold text-status-critical whitespace-nowrap shrink-0">
+                      Below floor
+                    </span>
+                  )}
                 </div>
 
                 <dl className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 text-xs">
