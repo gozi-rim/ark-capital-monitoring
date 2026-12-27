@@ -195,8 +195,8 @@ export function CompanyProfileView({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-lg bg-surface-subtle px-4 py-3">
+          <div className="pt-4 border-t border-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+            <div>
               <p className="text-xs text-ink-muted">Latest reported</p>
               {latestRep ? (
                 <>
@@ -224,7 +224,7 @@ export function CompanyProfileView({
               )}
             </div>
 
-            <div className="rounded-lg bg-surface-subtle px-4 py-3">
+            <div>
               <p className="text-xs text-ink-muted">Liquidity floor</p>
               <p className="mt-1 text-[16px] font-semibold text-ink-primary">
                 <MoneyAmount kobo={snapshot.liquidityFloorKobo} />
@@ -259,8 +259,8 @@ export function CompanyProfileView({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-lg bg-surface-subtle px-4 py-3">
+          <div className="pt-4 border-t border-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+            <div>
               <p className="text-xs text-ink-muted">Total inflows</p>
               <p className="mt-1 text-[16px] font-semibold text-ink-primary">
                 <MoneyAmount kobo={snapshot.totalInflowsKobo} />
@@ -270,7 +270,7 @@ export function CompanyProfileView({
               </p>
             </div>
 
-            <div className="rounded-lg bg-surface-subtle px-4 py-3">
+            <div>
               <p className="text-xs text-ink-muted">Total outflows</p>
               <p className="mt-1 text-[16px] font-semibold text-ink-primary">
                 <MoneyAmount kobo={snapshot.totalOutflowsKobo} />
@@ -545,9 +545,11 @@ export function CompanyProfileView({
                 href={`/alerts?alertId=${alert.id}`}
                 className="block px-4 sm:px-6 py-4 hover:bg-surface-hover transition-colors"
               >
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <AlertStatusBadge status={alert.status} />
+                  <span aria-hidden="true" className="text-border-strong text-xs">·</span>
                   <SeverityBadge severity={alert.severity} variant="text" />
+                  <span aria-hidden="true" className="text-border-strong text-xs">·</span>
                   <span className="text-xs text-ink-muted">
                     {RISK_RULE_LABELS[alert.ruleType]}
                   </span>

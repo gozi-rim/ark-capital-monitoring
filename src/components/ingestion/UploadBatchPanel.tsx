@@ -187,13 +187,11 @@ export function UploadBatchPanel({
             onDrop={handleDrop}
             className={`rounded-xl border border-dashed px-4 sm:px-6 py-8 sm:py-10 text-center transition-colors ${
               dragging
-                ? "border-brand-primary bg-brand-primary-soft/50"
-                : "border-border-strong bg-surface-sidebar hover:border-brand-primary/60 hover:bg-brand-primary-soft/20"
+                ? "border-brand-primary bg-brand-primary-soft/30"
+                : "border-border-strong bg-white hover:border-brand-primary/60"
             }`}
           >
-            <span className="h-10 w-10 mx-auto rounded-lg bg-white border border-border-subtle flex items-center justify-center text-brand-primary">
-              <Upload className="h-4 w-4" strokeWidth={1.65} />
-            </span>
+            <Upload className="h-5 w-5 mx-auto text-brand-primary" strokeWidth={1.6} />
             <p className="mt-3.5 text-sm font-medium text-ink-primary">
               Drop a .csv or .mbox export here, or browse files
             </p>
@@ -253,7 +251,7 @@ export function UploadBatchPanel({
         </section>
       ) : (
         <section className="space-y-4">
-          <div className="rounded-xl border border-border-subtle bg-surface-sidebar px-4 sm:px-6 py-5">
+          <div className="rounded-xl border border-border-subtle bg-white px-4 sm:px-6 py-5">
             <h2 className="text-[14px] font-semibold text-ink-primary">
               Read-only access
             </h2>
@@ -316,7 +314,7 @@ export function UploadBatchPanel({
                     >
                       <td className="px-5 py-3.5 text-[13px] font-medium text-ink-primary whitespace-nowrap">
                         {batch.file_name}
-                        <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded bg-surface-subtle text-[10px] font-semibold tracking-[0.04em] uppercase text-ink-secondary">
+                        <span className="ml-2 text-[11px] font-medium uppercase tracking-[0.04em] text-ink-muted">
                           {batch.file_format}
                         </span>
                       </td>

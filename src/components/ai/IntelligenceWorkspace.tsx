@@ -103,7 +103,7 @@ function ReferenceLinks({
     return null;
   }
   return (
-    <div className="mt-2 flex flex-wrap gap-1.5">
+    <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1.5">
       {refs.map((ref) => {
         const emailId = refToEmailId[ref];
         return (
@@ -125,15 +125,15 @@ const PRIORITY_STYLES: Record<
 > = {
   immediate: {
     label: "Immediate",
-    cls: "bg-status-critical-bg text-status-critical",
+    cls: "font-semibold text-status-critical",
   },
   short_term: {
     label: "Short term",
-    cls: "bg-status-warning-bg text-status-warning",
+    cls: "font-medium text-status-warning",
   },
   monitoring: {
     label: "Monitoring",
-    cls: "bg-status-neutral-bg text-status-neutral",
+    cls: "font-medium text-ink-secondary",
   },
 };
 
@@ -491,7 +491,7 @@ export function IntelligenceWorkspace({
                       {briefData.brief.executiveSummary}
                     </p>
                   </div>
-                  <div className="lg:col-span-5 rounded-xl bg-surface-subtle/80 p-4">
+                  <div className="lg:col-span-5 pt-5 lg:pt-0 lg:pl-6 border-t lg:border-t-0 lg:border-l border-border-subtle">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-ink-muted">
                         Liquidity assessment
@@ -552,8 +552,9 @@ export function IntelligenceWorkspace({
                 <div className="mt-3 divide-y divide-border-subtle">
                   {briefData.brief.unusualActivitiesAndRisks.map((risk) => (
                     <div key={risk.title} className="py-3.5 first:pt-1">
-                      <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <SeverityBadge severity={risk.severity} variant="text" />
+                        <span aria-hidden="true" className="text-border-strong text-xs">·</span>
                         <p className="text-[13px] font-semibold text-ink-primary">
                           {risk.title}
                         </p>
@@ -581,12 +582,11 @@ export function IntelligenceWorkspace({
                     const style = PRIORITY_STYLES[rec.priority];
                     return (
                       <div key={rec.action} className="py-3.5 first:pt-1">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span
-                            className={`inline-flex items-center px-2 py-[3px] rounded-[5px] text-[11px] font-medium leading-tight whitespace-nowrap ${style.cls}`}
-                          >
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className={`text-xs whitespace-nowrap ${style.cls}`}>
                             {style.label}
                           </span>
+                          <span aria-hidden="true" className="text-border-strong text-xs">·</span>
                           <p className="text-[13px] font-semibold text-ink-primary">
                             {rec.action}
                           </p>
@@ -639,7 +639,7 @@ export function IntelligenceWorkspace({
                   type="button"
                   disabled={askingQa}
                   onClick={() => void submitQuestion(prompt)}
-                  className="text-left text-xs px-3.5 py-2.5 rounded-lg bg-surface-subtle/75 hover:bg-surface-subtle text-ink-secondary hover:text-ink-primary transition-colors cursor-pointer leading-snug"
+                  className="text-left text-xs px-3.5 py-2.5 rounded-lg border border-border-subtle bg-white hover:border-border-strong hover:bg-surface-hover text-ink-secondary hover:text-ink-primary transition-colors cursor-pointer leading-snug"
                 >
                   {prompt}
                 </button>

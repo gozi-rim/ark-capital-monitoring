@@ -14,12 +14,10 @@ export function InlineNotice({
 }) {
   const toneClasses =
     tone === "error"
-      ? "bg-[#fdf7f8] border-status-critical-border text-ink-primary"
+      ? "bg-white border-status-critical-border text-ink-primary"
       : tone === "warning"
-        ? "bg-[#fdfaf3] border-status-warning-border text-ink-primary"
-        : tone === "success"
-          ? "bg-surface-sidebar border-border-subtle text-ink-primary"
-          : "bg-surface-sidebar border-border-subtle text-ink-secondary";
+        ? "bg-white border-status-warning-border text-ink-primary"
+        : "bg-white border-border-subtle text-ink-secondary";
 
   const sizeClasses = compact
     ? "px-3.5 py-2.5 text-xs"

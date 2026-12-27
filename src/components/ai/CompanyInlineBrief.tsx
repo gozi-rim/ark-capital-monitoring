@@ -152,8 +152,11 @@ export function CompanyInlineBrief({
                 <div className="space-y-3">
                   {briefData.brief.unusualActivitiesAndRisks.slice(0, 3).map((risk) => (
                     <div key={risk.title} className="text-sm">
-                      <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <SeverityBadge severity={risk.severity} variant="text" />
+                        <span aria-hidden="true" className="text-border-strong text-xs">
+                          ·
+                        </span>
                         <span className="font-medium text-ink-primary text-[13px]">
                           {risk.title}
                         </span>
@@ -162,7 +165,7 @@ export function CompanyInlineBrief({
                         {risk.commercialImpact}
                       </p>
                       {risk.citedRefs.length > 0 && (
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        <div className="mt-1.5 flex flex-wrap gap-x-3.5 gap-y-1.5">
                           {risk.citedRefs.slice(0, 4).map((ref) => {
                             const emailId = briefData.grounding.refToEmailId[ref];
                             return (

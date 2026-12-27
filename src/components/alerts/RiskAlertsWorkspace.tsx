@@ -415,9 +415,15 @@ export function RiskAlertsWorkspace({
           ) : (
             <div key={activeAlert.id} className="space-y-6 motion-page">
               <div className="pb-5 border-b border-border-subtle">
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <AlertStatusBadge status={activeAlert.status} />
-                  <SeverityBadge severity={activeAlert.severity} variant="pill" />
+                  <span aria-hidden="true" className="text-border-strong text-xs">
+                    ·
+                  </span>
+                  <SeverityBadge severity={activeAlert.severity} variant="text" />
+                  <span aria-hidden="true" className="text-border-strong text-xs">
+                    ·
+                  </span>
                   <span className="text-xs text-ink-muted">
                     {RISK_RULE_LABELS[activeAlert.ruleType]}
                   </span>
@@ -464,7 +470,7 @@ export function RiskAlertsWorkspace({
                 <h3 className="text-xs font-medium text-ink-muted mb-2.5">
                   Trigger evidence
                 </h3>
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 bg-surface-subtle/75 rounded-xl p-4 text-xs tabular-nums">
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5 pt-3 border-t border-border-subtle text-xs tabular-nums">
                   {Object.entries(activeAlert.triggerDetails).map(([key, val]) => (
                     <div key={key}>
                       <dt className="text-ink-muted">{formatTriggerLabel(key)}</dt>
@@ -475,7 +481,7 @@ export function RiskAlertsWorkspace({
                   ))}
                 </dl>
 
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
                   {activeAlert.relatedTransactionRefs.map((ref) => {
                     const isFailedAttemptRef =
                       activeAlert.ruleType === "failed_debit_attempt" ||
@@ -520,12 +526,9 @@ export function RiskAlertsWorkspace({
                 {activeAlert.observations.length === 0 ? (
                   <p className="text-xs text-ink-muted py-1">No notes logged yet.</p>
                 ) : (
-                  <div className="space-y-2.5">
+                  <div className="divide-y divide-border-subtle border-t border-border-subtle">
                     {activeAlert.observations.map((obs) => (
-                      <div
-                        key={obs.id}
-                        className="p-3.5 rounded-xl bg-surface-subtle/75 text-sm"
-                      >
+                      <div key={obs.id} className="py-3 text-sm">
                         <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
                           <span className="text-xs font-medium text-ink-primary">
                             {obs.author_email}

@@ -466,7 +466,7 @@ export function AppShell({
               <ArkLogo size="sm" />
             </Link>
             {!supabaseConfigured && (
-              <span className="inline-flex items-center text-xs font-medium text-status-warning bg-status-warning-bg px-2.5 py-1 rounded-[5px]">
+              <span className="text-xs font-medium text-status-warning">
                 Database setup pending
               </span>
             )}
@@ -572,7 +572,7 @@ export function AppShell({
                     </div>
 
                     {openAlertsCount > 0 && (
-                      <div className="px-4 py-2.5 border-t border-border-subtle bg-surface-sidebar/60 text-center shrink-0">
+                      <div className="px-4 py-2.5 border-t border-border-subtle bg-white text-center shrink-0">
                         <Link
                           href="/alerts"
                           onClick={() => setNotificationsOpen(false)}

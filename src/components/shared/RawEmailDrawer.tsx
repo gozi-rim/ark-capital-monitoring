@@ -107,10 +107,8 @@ export function RawEmailDrawer({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-border-subtle">
-          <div className="flex items-center gap-2.5">
-            <span className="h-8 w-8 rounded-lg bg-surface-subtle flex items-center justify-center text-brand-primary">
-              <Mail className="h-4 w-4" strokeWidth={1.65} />
-            </span>
+          <div className="flex items-center gap-2">
+            <Mail className="h-4 w-4 text-brand-primary shrink-0" strokeWidth={1.65} />
             <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
               Email Notification
             </h3>
@@ -133,7 +131,7 @@ export function RawEmailDrawer({
           </InlineNotice>
         ) : email ? (
           <div className="mt-5 space-y-6 text-sm">
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 bg-surface-subtle rounded-xl p-4">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 pb-5 border-b border-border-subtle">
               <div>
                 <dt className="text-xs text-ink-muted">Subject</dt>
                 <dd className="mt-0.5 font-medium text-ink-primary">

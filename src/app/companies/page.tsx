@@ -12,14 +12,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
 
-function companyInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return name.slice(0, 2).toUpperCase();
-}
-
 export default async function CompaniesPage() {
   const configured = isSupabaseConfigured();
   const [auth, data, navData] = configured
@@ -57,21 +49,16 @@ export default async function CompaniesPage() {
                 className="group block bg-white border border-border-subtle rounded-xl p-5 sm:p-6 hover:border-border-strong hover:shadow-[0_6px_18px_-12px_rgba(15,41,66,0.18)] transition-[border-color,box-shadow] duration-200"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="h-9 w-9 rounded-lg bg-surface-subtle text-brand-primary text-xs font-semibold inline-flex items-center justify-center shrink-0">
-                      {companyInitials(company.name)}
-                    </span>
-                    <div className="min-w-0">
-                      <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink-primary truncate group-hover:text-brand-accent transition-colors">
-                        {company.name}
-                      </h2>
-                      <p className="mt-0.5 text-xs text-ink-muted">
-                        {company.bankName} ·{" "}
-                        <span className="tabular-nums tracking-[0.015em]">
-                          {company.maskedLabel}
-                        </span>
-                      </p>
-                    </div>
+                  <div className="min-w-0">
+                    <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink-primary truncate group-hover:text-brand-accent transition-colors">
+                      {company.name}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      {company.bankName} ·{" "}
+                      <span className="tabular-nums tracking-[0.015em]">
+                        {company.maskedLabel}
+                      </span>
+                    </p>
                   </div>
                   <LiquidityStatusBadge
                     status={
@@ -92,14 +79,14 @@ export default async function CompaniesPage() {
                   />
                 </div>
 
-                <dl className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                  <div className="rounded-lg bg-surface-subtle px-4 py-3">
+                <dl className="mt-5 pt-5 border-t border-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                  <div>
                     <dt className="text-xs text-ink-muted">Estimated balance</dt>
                     <dd className="mt-1 text-[16px] font-semibold text-ink-primary">
                       <MoneyAmount kobo={company.estimatedCurrentBalanceKobo} />
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-surface-subtle px-4 py-3">
+                  <div>
                     <dt className="text-xs text-ink-muted">Latest reported</dt>
                     <dd className="mt-1 text-[16px] font-semibold text-ink-primary">
                       {company.latestReportedBankBalance ? (
@@ -111,7 +98,7 @@ export default async function CompaniesPage() {
                       )}
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-surface-subtle px-4 py-3">
+                  <div>
                     <dt className="text-xs text-ink-muted">Net cash flow</dt>
                     <dd
                       className={`mt-1 text-[15px] font-semibold ${
@@ -123,7 +110,7 @@ export default async function CompaniesPage() {
                       <MoneyAmount kobo={company.netCashFlowKobo} showSign />
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-surface-subtle px-4 py-3">
+                  <div>
                     <dt className="text-xs text-ink-muted">Open alerts</dt>
                     <dd className="mt-1 text-[15px] font-semibold text-ink-primary tabular-nums">
                       {alertCounts.open}

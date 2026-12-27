@@ -38,14 +38,6 @@ interface RecentTxItem {
   reference: string;
 }
 
-function companyInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return name.slice(0, 2).toUpperCase();
-}
-
 export function PortfolioDashboard({
   snapshot,
   recentTransactions,
@@ -108,14 +100,11 @@ export function PortfolioDashboard({
           )}
           <Link
             href="/alerts"
-            className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover whitespace-nowrap"
+            className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium rounded-lg bg-brand-primary text-white hover:bg-brand-primary-hover whitespace-nowrap tabular-nums"
           >
-            <span>Review alerts</span>
-            {alertCounts.totalOpen > 0 && (
-              <span className="text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded bg-white/15 text-white">
-                {alertCounts.totalOpen}
-              </span>
-            )}
+            <span>
+              Review alerts{alertCounts.totalOpen > 0 ? ` (${alertCounts.totalOpen})` : ""}
+            </span>
           </Link>
         </div>
       </div>
@@ -204,24 +193,19 @@ export function PortfolioDashboard({
               <Link
                 key={company.companyId}
                 href={`/companies/${company.slug}`}
-                className="group block rounded-xl bg-surface-subtle/75 hover:bg-surface-subtle border border-border-subtle/70 hover:border-border-strong hover:shadow-[0_6px_18px_-12px_rgba(15,41,66,0.16)] p-5 transition-[background-color,border-color,box-shadow] duration-200"
+                className="group block rounded-xl bg-white border border-border-subtle hover:border-border-strong hover:shadow-[0_6px_18px_-12px_rgba(15,41,66,0.16)] p-5 transition-[border-color,box-shadow] duration-200"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="h-8 w-8 rounded-lg bg-white border border-border-subtle text-brand-primary text-[11px] font-semibold inline-flex items-center justify-center shrink-0">
-                      {companyInitials(company.name)}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[14px] font-semibold text-ink-primary truncate group-hover:text-brand-accent transition-colors">
-                        {company.name}
-                      </p>
-                      <p className="text-xs text-ink-muted">
-                        {company.bankName} ·{" "}
-                        <span className="tabular-nums tracking-[0.015em]">
-                          {company.maskedLabel}
-                        </span>
-                      </p>
-                    </div>
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-semibold text-ink-primary truncate group-hover:text-brand-accent transition-colors">
+                      {company.name}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      {company.bankName} ·{" "}
+                      <span className="tabular-nums tracking-[0.015em]">
+                        {company.maskedLabel}
+                      </span>
+                    </p>
                   </div>
                   <LiquidityStatusBadge
                     status={

@@ -264,10 +264,8 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
                     key={item.title}
                     className="border-r border-b border-border-subtle p-7 sm:p-8"
                   >
-                    <span className="h-9 w-9 rounded-lg bg-surface-subtle inline-flex items-center justify-center text-brand-primary">
-                      <Icon className="h-4 w-4" strokeWidth={1.65} />
-                    </span>
-                    <h3 className="mt-5 text-[16px] font-semibold tracking-[-0.015em] text-ink-primary">
+                    <Icon className="h-5 w-5 text-brand-primary" strokeWidth={1.6} />
+                    <h3 className="mt-4 text-[16px] font-semibold tracking-[-0.015em] text-ink-primary">
                       {item.title}
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
