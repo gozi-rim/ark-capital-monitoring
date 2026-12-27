@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArkLogoMark } from "@/components/brand/ArkLogo";
+import { ArkLogo } from "@/components/brand/ArkLogo";
 
 interface ShowcaseSlide {
   id: string;
-  indexLabel: string;
   title: string;
   description: string;
 }
@@ -13,21 +12,18 @@ interface ShowcaseSlide {
 const SLIDES: ShowcaseSlide[] = [
   {
     id: "ingestion",
-    indexLabel: "01 / 03",
     title: "Structured bank alert ingestion",
     description:
       "Convert raw bank emails into a reconciled ledger with full source traceability.",
   },
   {
     id: "controls",
-    indexLabel: "02 / 03",
     title: "Deterministic liquidity and risk controls",
     description:
       "Compare estimated and reported balances and flag threshold breaches automatically.",
   },
   {
     id: "intelligence",
-    indexLabel: "03 / 03",
     title: "Grounded financial intelligence",
     description:
       "Review company briefs and query transactions backed by exact reference citations.",
@@ -431,16 +427,8 @@ export function LoginShowcase() {
         />
 
         {/* Frame Header */}
-        <div className="relative z-10 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <ArkLogoMark size="sm" inverted />
-            <span className="text-[11px] font-medium tracking-[0.12em] uppercase text-white/65">
-              Portfolio Monitoring
-            </span>
-          </div>
-          <span className="font-mono text-[11px] text-white/45 tabular-nums">
-            {current.indexLabel}
-          </span>
+        <div className="relative z-10 flex items-center">
+          <ArkLogo size="sm" inverted />
         </div>
 
         {/* Center Architectural SVG Visual */}

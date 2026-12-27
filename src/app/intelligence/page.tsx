@@ -37,9 +37,6 @@ export default async function IntelligencePage({
         <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-ink-primary">
           Intelligence
         </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Ledger-backed portfolio briefs and transaction Q&A.
-        </p>
       </div>
       <IntelligenceWorkspace
         companyOptions={options}

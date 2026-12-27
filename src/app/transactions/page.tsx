@@ -35,9 +35,6 @@ export default async function TransactionsPage({
         <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-ink-primary">
           Transactions
         </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Posted bank transactions linked to their original bank notifications.
-        </p>
       </div>
       <TransactionRegister
         companyOptions={options}

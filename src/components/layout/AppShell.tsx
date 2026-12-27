@@ -2,26 +2,28 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeftRight,
   Bell,
   BookOpenText,
   Building2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   LayoutGrid,
   LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   ShieldAlert,
   Upload,
   X,
 } from "lucide-react";
 import { ArkLogo, ArkLogoMark } from "@/components/brand/ArkLogo";
 import type { ShellNavData } from "@/lib/finance/queries";
+import { formatWatDateTime } from "@/lib/format/display";
 
 const SIDEBAR_STORAGE_KEY = "ark_sidebar_collapsed";
+const NOTIFICATIONS_SEEN_KEY = "ark_notifications_seen_key";
 
 function getInitials(name: string | null | undefined, email: string | null): string {
   const source = name?.trim() || email?.split("@")[0] || "AC";
@@ -58,6 +60,9 @@ export function AppShell({
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [seenNotifKey, setSeenNotifKey] = useState<string | null>(null);
+  const notificationsRef = useRef<HTMLDivElement>(null);
   const [companiesExpanded, setCompaniesExpanded] = useState(
     () => pathname === "/companies" || pathname.startsWith("/companies/")
   );
@@ -66,6 +71,10 @@ export function AppShell({
     try {
       if (window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true") {
         setSidebarCollapsed(true);
+      }
+      const savedSeen = window.localStorage.getItem(NOTIFICATIONS_SEEN_KEY);
+      if (savedSeen) {
+        setSeenNotifKey(savedSeen);
       }
     } catch {
       // Ignore storage read errors in restricted contexts.
@@ -97,11 +106,48 @@ export function AppShell({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
 
+  useEffect(() => {
+    if (!notificationsOpen) {
+      return;
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setNotificationsOpen(false);
+      }
+    }
+    function handleMouseDown(event: MouseEvent) {
+      if (
+        notificationsRef.current &&
+        !notificationsRef.current.contains(event.target as Node)
+      ) {
+        setNotificationsOpen(false);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleMouseDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleMouseDown);
+    };
+  }, [notificationsOpen]);
+
   const companies = navData?.companies ?? [];
   const openAlertsCount = navData?.openAlertsCount ?? 0;
   const highAlertsCount = navData?.highAlertsCount ?? 0;
+  const notifications = navData?.notifications ?? [];
+  const latestNotifKey = `${openAlertsCount}:${notifications[0]?.id ?? "none"}`;
+  const hasUnread = notifications.length > 0 && seenNotifKey !== latestNotifKey;
   const displayName = userFullName?.trim() || "Monitoring Officer";
   const initials = getInitials(userFullName, userEmail);
+
+  function handleMarkAllRead() {
+    setSeenNotifKey(latestNotifKey);
+    try {
+      window.localStorage.setItem(NOTIFICATIONS_SEEN_KEY, latestNotifKey);
+    } catch {
+      // Ignore storage write errors.
+    }
+  }
 
   async function handleSignOut() {
     await fetch("/api/auth/signout", { method: "POST" });
@@ -263,12 +309,27 @@ export function AppShell({
     <div className="min-h-screen flex bg-surface-canvas text-ink-primary">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden md:flex shrink-0 flex-col bg-surface-sidebar border-r border-border-subtle sticky top-0 h-screen overflow-x-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none ${
+        className={`hidden md:flex shrink-0 flex-col bg-surface-sidebar border-r border-border-subtle sticky top-0 h-screen z-40 overflow-visible transition-[width] duration-200 ease-out motion-reduce:transition-none ${
           sidebarCollapsed ? "md:w-[68px]" : "md:w-[236px]"
         }`}
       >
+        <button
+          type="button"
+          onClick={toggleDesktopSidebar}
+          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!sidebarCollapsed}
+          title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="hidden md:inline-flex absolute top-5 -right-3 z-40 h-6 w-6 items-center justify-center rounded-full bg-white border border-border-strong/80 text-ink-secondary hover:text-ink-primary hover:border-brand-primary/40 shadow-[0_1px_3px_rgba(11,21,39,0.08)] transition-colors cursor-pointer"
+        >
+          {sidebarCollapsed ? (
+            <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+          ) : (
+            <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+          )}
+        </button>
+
         <div
-          className={`h-16 flex items-center shrink-0 ${
+          className={`h-16 flex items-center shrink-0 overflow-hidden ${
             sidebarCollapsed ? "justify-center px-0" : "px-5 gap-2.5"
           }`}
         >
@@ -289,7 +350,7 @@ export function AppShell({
         </div>
 
         <nav
-          className={`flex-1 py-2 space-y-0.5 overflow-y-auto ${
+          className={`flex-1 py-2 space-y-0.5 overflow-y-auto overflow-x-hidden ${
             sidebarCollapsed ? "px-2" : "px-3"
           }`}
         >
@@ -297,7 +358,7 @@ export function AppShell({
         </nav>
 
         <div
-          className={`py-3 border-t border-border-subtle shrink-0 ${
+          className={`py-3 border-t border-border-subtle shrink-0 overflow-hidden ${
             sidebarCollapsed ? "px-2" : "px-3"
           }`}
         >
@@ -393,20 +454,6 @@ export function AppShell({
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={toggleDesktopSidebar}
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-expanded={!sidebarCollapsed}
-              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="btn-press hidden md:inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle cursor-pointer"
-            >
-              {sidebarCollapsed ? (
-                <PanelLeftOpen className="h-4 w-4" strokeWidth={1.65} />
-              ) : (
-                <PanelLeftClose className="h-4 w-4" strokeWidth={1.65} />
-              )}
-            </button>
-            <button
-              type="button"
               aria-label="Open navigation menu"
               onClick={() => setMobileMenuOpen(true)}
               className="btn-press md:hidden h-8 w-8 inline-flex items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-subtle cursor-pointer"
@@ -425,16 +472,97 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <Link
-              href="/alerts"
-              aria-label="Risk alerts"
-              className="relative h-8 w-8 inline-flex items-center justify-center rounded-lg text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle transition-colors"
-            >
-              <Bell className="h-4 w-4" strokeWidth={1.65} />
-              {highAlertsCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-status-critical" />
+            <div ref={notificationsRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setNotificationsOpen((prev) => !prev)}
+                aria-label="Notifications"
+                aria-expanded={notificationsOpen}
+                aria-haspopup="dialog"
+                className="relative h-8 w-8 inline-flex items-center justify-center rounded-lg text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle transition-colors cursor-pointer"
+              >
+                <Bell className="h-4 w-4" strokeWidth={1.65} />
+                {hasUnread && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-status-critical"
+                  />
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Notifications"
+                  className="absolute right-0 top-full mt-2 w-[360px] max-w-[calc(100vw-2rem)] bg-white border border-border-subtle rounded-xl shadow-[0_16px_40px_-16px_rgba(11,21,39,0.22)] z-50 overflow-hidden motion-dropdown"
+                >
+                  <div className="px-4 py-3 border-b border-border-subtle flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-ink-primary">
+                      Notifications
+                    </span>
+                    {hasUnread && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="text-xs font-medium text-brand-accent hover:underline cursor-pointer"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="max-h-[340px] overflow-y-auto divide-y divide-border-subtle">
+                    {notifications.length === 0 ? (
+                      <p className="px-4 py-8 text-center text-xs text-ink-muted">
+                        No notifications right now.
+                      </p>
+                    ) : (
+                      notifications.map((item) => {
+                        const dotClass =
+                          item.severity === "high"
+                            ? "bg-status-critical"
+                            : item.severity === "medium"
+                              ? "bg-status-warning"
+                              : "bg-ink-muted";
+                        return (
+                          <Link
+                            key={item.id}
+                            href={item.href}
+                            onClick={() => setNotificationsOpen(false)}
+                            className="flex items-start gap-2.5 px-4 py-3 hover:bg-surface-hover transition-colors"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${dotClass}`}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[13px] font-medium text-ink-primary leading-snug">
+                                {item.title}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                                {item.companyName} · {formatWatDateTime(item.triggeredAt)}
+                              </p>
+                            </div>
+                          </Link>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {openAlertsCount > 0 && (
+                    <div className="px-4 py-2.5 border-t border-border-subtle bg-surface-sidebar/60 text-center">
+                      <Link
+                        href="/alerts"
+                        onClick={() => setNotificationsOpen(false)}
+                        className="text-xs font-medium text-brand-accent hover:underline"
+                      >
+                        View all alerts ({openAlertsCount})
+                      </Link>
+                    </div>
+                  )}
+                </div>
               )}
-            </Link>
+            </div>
 
             {userEmail ? (
               <div className="flex items-center gap-2.5 pl-1">

@@ -80,7 +80,7 @@ function buildMarkdownReport(
     );
   }
 
-  lines.push("", "## Data Limitations", brief.dataLimitationsNote, "");
+  lines.push("");
   return lines.join("\n");
 }
 
@@ -477,160 +477,129 @@ export function IntelligenceWorkspace({
             </div>
           ) : (
             <article className="bg-white border border-border-subtle rounded-xl overflow-hidden divide-y divide-border-subtle">
-              {/* 01 Executive Summary & Liquidity */}
+              {/* Executive Summary & Liquidity */}
               <section className="p-6 sm:p-7">
-                <div className="flex items-start gap-3.5">
-                  <span className="font-mono text-xs text-ink-muted pt-0.5 shrink-0">
-                    01
-                  </span>
-                  <div className="flex-1 min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div className="lg:col-span-7">
-                      <h3 className="text-[14px] font-semibold text-ink-primary">
-                        Executive summary
-                      </h3>
-                      <p className="mt-2 text-[14px] text-ink-secondary leading-relaxed">
-                        {briefData.brief.executiveSummary}
-                      </p>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <div className="lg:col-span-7">
+                    <h3 className="text-[14px] font-semibold text-ink-primary">
+                      Executive summary
+                    </h3>
+                    <p className="mt-2 text-[14px] text-ink-secondary leading-relaxed">
+                      {briefData.brief.executiveSummary}
+                    </p>
+                  </div>
+                  <div className="lg:col-span-5 rounded-xl bg-surface-subtle/80 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Liquidity assessment
+                      </span>
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ${LIQUIDITY_STYLES[briefData.brief.liquidityAssessment.statusLabel]}`}
+                      >
+                        {briefData.brief.liquidityAssessment.statusLabel}
+                      </span>
                     </div>
-                    <div className="lg:col-span-5 rounded-xl bg-surface-subtle/80 p-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-ink-muted">
-                          Liquidity assessment
-                        </span>
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ${LIQUIDITY_STYLES[briefData.brief.liquidityAssessment.statusLabel]}`}
-                        >
-                          {briefData.brief.liquidityAssessment.statusLabel}
-                        </span>
+                    <p className="mt-2 text-[13px] text-ink-primary leading-relaxed">
+                      {briefData.brief.liquidityAssessment.narrative}
+                    </p>
+                    <ReferenceLinks
+                      refs={briefData.brief.liquidityAssessment.citedRefs}
+                      refToEmailId={briefData.grounding.refToEmailId}
+                      onSelectEmail={setSelectedEmailId}
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* Cash Flow Drivers */}
+              <section className="p-6 sm:p-7">
+                <h3 className="text-[14px] font-semibold text-ink-primary">
+                  Cash flow drivers
+                </h3>
+                <p className="mt-2 text-[14px] text-ink-secondary leading-relaxed">
+                  {briefData.brief.cashFlowTrendInterpretation.narrative}
+                </p>
+                <div className="mt-4 divide-y divide-border-subtle border-t border-border-subtle">
+                  {briefData.brief.cashFlowTrendInterpretation.keyDrivers.map(
+                    (driver, idx) => (
+                      <div key={driver.title} className="py-3.5">
+                        <p className="text-[13px] font-semibold text-ink-primary tabular-nums">
+                          {idx + 1}. {driver.title}
+                        </p>
+                        <p className="mt-1 text-[13px] text-ink-secondary leading-relaxed">
+                          {driver.detail}
+                        </p>
+                        <ReferenceLinks
+                          refs={driver.citedRefs}
+                          refToEmailId={briefData.grounding.refToEmailId}
+                          onSelectEmail={setSelectedEmailId}
+                        />
                       </div>
-                      <p className="mt-2 text-[13px] text-ink-primary leading-relaxed">
-                        {briefData.brief.liquidityAssessment.narrative}
+                    )
+                  )}
+                </div>
+              </section>
+
+              {/* Unusual Activity & Risk Signals */}
+              <section className="p-6 sm:p-7">
+                <h3 className="text-[14px] font-semibold text-ink-primary">
+                  Unusual activity and risk signals
+                </h3>
+                <div className="mt-3 divide-y divide-border-subtle">
+                  {briefData.brief.unusualActivitiesAndRisks.map((risk) => (
+                    <div key={risk.title} className="py-3.5 first:pt-1">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <SeverityBadge severity={risk.severity} variant="dot" />
+                        <p className="text-[13px] font-semibold text-ink-primary">
+                          {risk.title}
+                        </p>
+                      </div>
+                      <p className="mt-1 text-[13px] text-ink-secondary leading-relaxed">
+                        {risk.commercialImpact}
                       </p>
                       <ReferenceLinks
-                        refs={briefData.brief.liquidityAssessment.citedRefs}
+                        refs={risk.citedRefs}
                         refToEmailId={briefData.grounding.refToEmailId}
                         onSelectEmail={setSelectedEmailId}
                       />
                     </div>
-                  </div>
+                  ))}
                 </div>
               </section>
 
-              {/* 02 Cash Flow Drivers */}
+              {/* Recommended Actions */}
               <section className="p-6 sm:p-7">
-                <div className="flex items-start gap-3.5">
-                  <span className="font-mono text-xs text-ink-muted pt-0.5 shrink-0">
-                    02
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-[14px] font-semibold text-ink-primary">
-                      Cash flow drivers
-                    </h3>
-                    <p className="mt-2 text-[14px] text-ink-secondary leading-relaxed">
-                      {briefData.brief.cashFlowTrendInterpretation.narrative}
-                    </p>
-                    <div className="mt-4 divide-y divide-border-subtle border-t border-border-subtle">
-                      {briefData.brief.cashFlowTrendInterpretation.keyDrivers.map(
-                        (driver, idx) => (
-                          <div key={driver.title} className="py-3.5">
-                            <p className="text-[13px] font-semibold text-ink-primary tabular-nums">
-                              {idx + 1}. {driver.title}
-                            </p>
-                            <p className="mt-1 text-[13px] text-ink-secondary leading-relaxed">
-                              {driver.detail}
-                            </p>
-                            <ReferenceLinks
-                              refs={driver.citedRefs}
-                              refToEmailId={briefData.grounding.refToEmailId}
-                              onSelectEmail={setSelectedEmailId}
-                            />
-                          </div>
-                        )
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* 03 Unusual Activity & Risk Signals */}
-              <section className="p-6 sm:p-7">
-                <div className="flex items-start gap-3.5">
-                  <span className="font-mono text-xs text-ink-muted pt-0.5 shrink-0">
-                    03
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-[14px] font-semibold text-ink-primary">
-                      Unusual activity and risk signals
-                    </h3>
-                    <div className="mt-3 divide-y divide-border-subtle">
-                      {briefData.brief.unusualActivitiesAndRisks.map((risk) => (
-                        <div key={risk.title} className="py-3.5 first:pt-1">
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <SeverityBadge severity={risk.severity} variant="dot" />
-                            <p className="text-[13px] font-semibold text-ink-primary">
-                              {risk.title}
-                            </p>
-                          </div>
-                          <p className="mt-1 text-[13px] text-ink-secondary leading-relaxed">
-                            {risk.commercialImpact}
+                <h3 className="text-[14px] font-semibold text-ink-primary">
+                  Recommended actions
+                </h3>
+                <div className="mt-3 divide-y divide-border-subtle">
+                  {briefData.brief.actionableRecommendations.map((rec) => {
+                    const style = PRIORITY_STYLES[rec.priority];
+                    return (
+                      <div key={rec.action} className="py-3.5 first:pt-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ${style.cls}`}
+                          >
+                            {style.label}
+                          </span>
+                          <p className="text-[13px] font-semibold text-ink-primary">
+                            {rec.action}
                           </p>
-                          <ReferenceLinks
-                            refs={risk.citedRefs}
-                            refToEmailId={briefData.grounding.refToEmailId}
-                            onSelectEmail={setSelectedEmailId}
-                          />
                         </div>
-                      ))}
-                    </div>
-                  </div>
+                        <p className="mt-1 text-[13px] text-ink-secondary leading-relaxed">
+                          {rec.rationale}
+                        </p>
+                        <ReferenceLinks
+                          refs={rec.citedRefs}
+                          refToEmailId={briefData.grounding.refToEmailId}
+                          onSelectEmail={setSelectedEmailId}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               </section>
-
-              {/* 04 Recommended Actions */}
-              <section className="p-6 sm:p-7">
-                <div className="flex items-start gap-3.5">
-                  <span className="font-mono text-xs text-ink-muted pt-0.5 shrink-0">
-                    04
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-[14px] font-semibold text-ink-primary">
-                      Recommended actions
-                    </h3>
-                    <div className="mt-3 divide-y divide-border-subtle">
-                      {briefData.brief.actionableRecommendations.map((rec) => {
-                        const style = PRIORITY_STYLES[rec.priority];
-                        return (
-                          <div key={rec.action} className="py-3.5 first:pt-1">
-                            <div className="flex flex-wrap items-center gap-2.5">
-                              <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ${style.cls}`}
-                              >
-                                {style.label}
-                              </span>
-                              <p className="text-[13px] font-semibold text-ink-primary">
-                                {rec.action}
-                              </p>
-                            </div>
-                            <p className="mt-1 text-[13px] text-ink-secondary leading-relaxed">
-                              {rec.rationale}
-                            </p>
-                            <ReferenceLinks
-                              refs={rec.citedRefs}
-                              refToEmailId={briefData.grounding.refToEmailId}
-                              onSelectEmail={setSelectedEmailId}
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* Footer */}
-              <footer className="bg-surface-sidebar px-6 py-4 text-xs text-ink-muted">
-                <p className="leading-relaxed">{briefData.brief.dataLimitationsNote}</p>
-              </footer>
             </article>
           )}
         </div>
@@ -715,12 +684,6 @@ export function IntelligenceWorkspace({
                   <p className="text-[14px] text-ink-primary leading-relaxed whitespace-pre-line">
                     {entry.response.qa.answer}
                   </p>
-
-                  {entry.response.qa.caveats && (
-                    <p className="text-xs text-ink-secondary bg-surface-subtle rounded-lg px-3.5 py-2.5">
-                      {entry.response.qa.caveats}
-                    </p>
-                  )}
 
                   {entry.response.qa.supportingEvidence.length > 0 && (
                     <div className="overflow-x-auto border-t border-border-subtle pt-2">

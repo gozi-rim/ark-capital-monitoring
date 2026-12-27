@@ -22,11 +22,6 @@ export default async function IngestionPage() {
         <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-ink-primary">
           Ingestion
         </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          {auth?.role === "monitoring_officer"
-            ? "Upload .csv or .mbox bank exports and review email classifications."
-            : "Review email classifications for your assigned companies."}
-        </p>
       </div>
       <UploadBatchPanel
         supabaseConfigured={configured}

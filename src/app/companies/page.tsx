@@ -41,9 +41,6 @@ export default async function CompaniesPage() {
           <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-ink-primary">
             Companies
           </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Monitored accounts, balance reconciliation, and liquidity thresholds.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

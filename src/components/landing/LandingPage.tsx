@@ -39,25 +39,21 @@ const CAPABILITIES = [
 
 const WORKFLOW_STEPS = [
   {
-    num: "01",
     title: "Upload exports",
     description:
       "Drop bank notification exports in CSV or MBOX format. Re-uploading or adding incremental batches skips records already posted.",
   },
   {
-    num: "02",
     title: "Verify positions",
     description:
       "Compare estimated closing balances against the latest bank-reported figures and inspect daily inflow and outflow trajectories.",
   },
   {
-    num: "03",
     title: "Investigate alerts",
     description:
       "Open each flagged breach to review trigger evidence, open the linked bank notification, log notes, and mark resolved items.",
   },
   {
-    num: "04",
     title: "Generate briefs",
     description:
       "Produce structured portfolio or company commentary and query transactions directly with references linked back to source emails.",
@@ -302,13 +298,10 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
             <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
               {WORKFLOW_STEPS.map((step) => (
                 <div
-                  key={step.num}
+                  key={step.title}
                   className="border-t-2 border-brand-primary/20 pt-5"
                 >
-                  <span className="font-mono text-xs font-medium text-brand-accent tabular-nums">
-                    {step.num}
-                  </span>
-                  <h3 className="mt-2.5 text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+                  <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
                     {step.title}
                   </h3>
                   <p className="mt-2 text-[13.5px] leading-relaxed text-ink-secondary">

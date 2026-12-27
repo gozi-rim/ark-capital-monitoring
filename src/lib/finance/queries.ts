@@ -21,10 +21,20 @@ export interface AuthenticatedContext {
   role: UserRole;
 }
 
+export interface ShellNotificationItem {
+  id: string;
+  title: string;
+  companyName: string;
+  severity: RiskSeverity;
+  triggeredAt: string;
+  href: string;
+}
+
 export interface ShellNavData {
   companies: Array<{ name: string; slug: string }>;
   openAlertsCount: number;
   highAlertsCount: number;
+  notifications?: ShellNotificationItem[];
 }
 
 export interface AlertWithDetails {
@@ -81,14 +91,50 @@ export async function getAuthenticatedContext(): Promise<AuthenticatedContext | 
   };
 }
 
+const SEVERITY_RANK: Record<RiskSeverity, number> = {
+  high: 0,
+  medium: 1,
+  low: 2,
+};
+
 export async function loadShellNavData(): Promise<ShellNavData> {
   const supabase = await createServerSupabaseClient();
   const [{ data: companyRows }, { data: openAlertRows }] = await Promise.all([
     supabase.from("companies").select("name, slug").order("name", { ascending: true }),
-    supabase.from("risk_alerts").select("severity").eq("status", "open"),
+    supabase
+      .from("risk_alerts")
+      .select("id, title, severity, triggered_at, companies(name)")
+      .eq("status", "open")
+      .order("triggered_at", { ascending: false }),
   ]);
 
   const openAlerts = openAlertRows ?? [];
+  const notifications: ShellNotificationItem[] = [...openAlerts]
+    .sort((a, b) => {
+      const rankDiff =
+        (SEVERITY_RANK[a.severity as RiskSeverity] ?? 2) -
+        (SEVERITY_RANK[b.severity as RiskSeverity] ?? 2);
+      if (rankDiff !== 0) {
+        return rankDiff;
+      }
+      return (
+        Date.parse(String(b.triggered_at ?? "")) -
+        Date.parse(String(a.triggered_at ?? ""))
+      );
+    })
+    .slice(0, 6)
+    .map((row) => {
+      const company = Array.isArray(row.companies) ? row.companies[0] : row.companies;
+      return {
+        id: row.id as string,
+        title: row.title as string,
+        companyName: (company?.name as string) ?? "Portfolio Company",
+        severity: row.severity as RiskSeverity,
+        triggeredAt: row.triggered_at as string,
+        href: `/alerts?alertId=${row.id as string}`,
+      };
+    });
+
   return {
     companies: (companyRows ?? []).map((row) => ({
       name: row.name as string,
@@ -96,6 +142,7 @@ export async function loadShellNavData(): Promise<ShellNavData> {
     })),
     openAlertsCount: openAlerts.length,
     highAlertsCount: openAlerts.filter((row) => row.severity === "high").length,
+    notifications,
   };
 }
 

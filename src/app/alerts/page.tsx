@@ -35,9 +35,6 @@ export default async function AlertsPage({
         <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-ink-primary">
           Risk Alerts
         </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Automated threshold breaches and officer review log.
-        </p>
       </div>
       <RiskAlertsWorkspace
         initialAlerts={alerts}
