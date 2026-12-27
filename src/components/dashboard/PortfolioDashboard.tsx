@@ -96,7 +96,7 @@ export function PortfolioDashboard({
           <p className="mt-1 text-sm text-ink-muted tabular-nums">{periodLabel}</p>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto shrink-0">
           {isOfficer && (
             <Link
               href="/ingestion"
@@ -124,8 +124,7 @@ export function PortfolioDashboard({
       <section className="space-y-6 pb-2 border-b border-border-subtle">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-5">
           <div>
-            <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#0f2942]" />
+            <p className="text-xs font-medium text-ink-secondary">
               Estimated balance
             </p>
             <p className="mt-2 text-[25px] font-semibold tracking-[-0.025em] text-ink-primary">
@@ -137,8 +136,7 @@ export function PortfolioDashboard({
           </div>
 
           <div>
-            <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#1d6f5d]" />
+            <p className="text-xs font-medium text-ink-secondary">
               Total inflows
             </p>
             <p className="mt-2 text-[25px] font-semibold tracking-[-0.025em] text-ink-primary">
@@ -150,8 +148,7 @@ export function PortfolioDashboard({
           </div>
 
           <div>
-            <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#1b4f8a]" />
+            <p className="text-xs font-medium text-ink-secondary">
               Total outflows
             </p>
             <p className="mt-2 text-[25px] font-semibold tracking-[-0.025em] text-ink-primary">
@@ -163,12 +160,7 @@ export function PortfolioDashboard({
           </div>
 
           <div>
-            <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  snapshot.netCashFlowKobo >= 0 ? "bg-status-healthy" : "bg-status-critical"
-                }`}
-              />
+            <p className="text-xs font-medium text-ink-secondary">
               Net cash flow
             </p>
             <p
@@ -250,16 +242,16 @@ export function PortfolioDashboard({
                   />
                 </div>
 
-                <dl className="mt-5 grid grid-cols-3 gap-3 text-xs">
-                  <div>
+                <dl className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 text-xs">
+                  <div className="flex items-baseline justify-between gap-2 sm:block">
                     <dt className="text-ink-muted">Est. balance</dt>
-                    <dd className="mt-1 text-[14px] font-semibold text-ink-primary">
+                    <dd className="sm:mt-1 text-[14px] font-semibold text-ink-primary">
                       <MoneyAmount kobo={company.estimatedCurrentBalanceKobo} />
                     </dd>
                   </div>
-                  <div>
+                  <div className="flex items-baseline justify-between gap-2 sm:block">
                     <dt className="text-ink-muted">Reported</dt>
-                    <dd className="mt-1 text-[14px] font-semibold text-ink-primary">
+                    <dd className="sm:mt-1 text-[14px] font-semibold text-ink-primary">
                       {latestRep ? (
                         <MoneyAmount kobo={latestRep.amountKobo} />
                       ) : (
@@ -267,21 +259,20 @@ export function PortfolioDashboard({
                       )}
                     </dd>
                   </div>
-                  <div>
+                  <div className="flex items-baseline justify-between gap-2 sm:block">
                     <dt className="text-ink-muted">Liquidity floor</dt>
-                    <dd className="mt-1 text-[14px] font-medium text-ink-secondary">
+                    <dd className="sm:mt-1 text-[14px] font-medium text-ink-secondary">
                       <MoneyAmount kobo={company.liquidityFloorKobo} />
                     </dd>
                   </div>
                 </dl>
 
-                <div className="mt-4 pt-3.5 border-t border-border-subtle flex items-center justify-between text-xs">
+                <div className="mt-4 pt-3.5 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-ink-muted tabular-nums">
                     {counts.open} open alert{counts.open === 1 ? "" : "s"}
                     {counts.high > 0 && (
-                      <span className="ml-1.5 inline-flex items-center gap-1 text-status-critical font-medium">
-                        <span className="h-1.5 w-1.5 rounded-full bg-status-critical shrink-0" />
-                        {counts.high} high
+                      <span className="ml-1 text-ink-secondary">
+                        ({counts.high} high)
                       </span>
                     )}
                     {latestRep && latestRep.discrepancyKobo === 0 && (
@@ -344,7 +335,7 @@ export function PortfolioDashboard({
                       className="cursor-pointer hover:bg-surface-hover transition-colors"
                     >
                       <td className="py-3 pr-4 min-w-0">
-                        <p className="text-[13px] font-medium text-ink-primary truncate max-w-[230px]">
+                        <p className="text-[13px] font-medium text-ink-primary truncate max-w-[140px] sm:max-w-[230px]">
                           {tx.counterparty}
                         </p>
                         <p className="mt-0.5 tabular-nums tracking-[0.015em] text-[11px] text-ink-muted">
@@ -408,7 +399,7 @@ export function PortfolioDashboard({
                   className="block py-3.5 hover:bg-surface-hover -mx-2 px-2 rounded-lg transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <SeverityBadge severity={alert.severity} variant="dot" />
+                    <SeverityBadge severity={alert.severity} variant="text" />
                     <span className="text-[11px] text-ink-muted truncate">
                       {RISK_RULE_LABELS[alert.ruleType]}
                     </span>

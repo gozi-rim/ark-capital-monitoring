@@ -153,7 +153,7 @@ export function CompanyInlineBrief({
                   {briefData.brief.unusualActivitiesAndRisks.slice(0, 3).map((risk) => (
                     <div key={risk.title} className="text-sm">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <SeverityBadge severity={risk.severity} variant="dot" />
+                        <SeverityBadge severity={risk.severity} variant="text" />
                         <span className="font-medium text-ink-primary text-[13px]">
                           {risk.title}
                         </span>

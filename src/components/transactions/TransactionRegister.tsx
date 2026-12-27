@@ -144,7 +144,7 @@ export function TransactionRegister({
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
             <select
               aria-label="Company"
               value={company}
@@ -153,7 +153,7 @@ export function TransactionRegister({
                 setBankAccountId("all");
                 setPage(1);
               }}
-              className="px-3 py-2 text-[13px] rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
+              className="w-full sm:w-auto max-w-full min-w-0 px-3 py-2 text-[13px] rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
             >
               <option value="all">All companies</option>
               {Array.from(
@@ -172,7 +172,7 @@ export function TransactionRegister({
                 setBankAccountId(e.target.value);
                 setPage(1);
               }}
-              className="px-3 py-2 text-[13px] rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
+              className="w-full sm:w-auto max-w-full min-w-0 px-3 py-2 text-[13px] rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
             >
               <option value="all">All accounts</option>
               {companyOptions
@@ -191,7 +191,7 @@ export function TransactionRegister({
                 setTxType(e.target.value);
                 setPage(1);
               }}
-              className="px-3 py-2 text-[13px] rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
+              className="w-full sm:w-auto max-w-full min-w-0 px-3 py-2 text-[13px] rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
             >
               <option value="all">All types</option>
               <option value="credit">Credit</option>
@@ -210,7 +210,7 @@ export function TransactionRegister({
                 setDateFrom(e.target.value);
                 setPage(1);
               }}
-              className="px-2.5 py-1.5 rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
+              className="min-w-0 px-2.5 py-1.5 rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
             />
             <span className="ml-1">To</span>
             <input
@@ -220,7 +220,7 @@ export function TransactionRegister({
                 setDateTo(e.target.value);
                 setPage(1);
               }}
-              className="px-2.5 py-1.5 rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
+              className="min-w-0 px-2.5 py-1.5 rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
             />
           </div>
 
@@ -414,7 +414,7 @@ export function TransactionRegister({
         </div>
 
         {data && (
-          <div className="px-5 py-3.5 border-t border-border-subtle flex items-center justify-between text-xs text-ink-secondary tabular-nums">
+          <div className="px-4 sm:px-5 py-3.5 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3 text-xs text-ink-secondary tabular-nums">
             <span>
               Page {data.pagination.page} of {data.pagination.totalPages} ·{" "}
               {data.pagination.totalItems} rows

@@ -24,20 +24,20 @@
   --ink-secondary: #475467;
   --ink-muted: #7d899b;
 
-  --status-healthy: #165b4c;
-  --status-healthy-bg: #eef6f4;
-  --status-healthy-border: #cce2dc;
+  --status-healthy: #0f6b58;
+  --status-healthy-bg: #ebf6f3;
+  --status-healthy-border: #cde5de;
 
-  --status-warning: #7c5218;
-  --status-warning-bg: #f8f4ec;
-  --status-warning-border: #e6dac4;
+  --status-warning: #94580c;
+  --status-warning-bg: #fdf5e8;
+  --status-warning-border: #eedab8;
 
-  --status-critical: #8f2432;
-  --status-critical-bg: #f9f1f3;
-  --status-critical-border: #e9d2d6;
+  --status-critical: #b42336;
+  --status-critical-bg: #fdefef;
+  --status-critical-border: #f0cfd3;
 
   --status-neutral: #475467;
-  --status-neutral-bg: #f2f5f9;
+  --status-neutral-bg: #f1f5f9;
   --status-neutral-border: #dce4ee;
 }
 
@@ -118,6 +118,7 @@ html {
 body {
   background: var(--surface-canvas);
   color: var(--ink-primary);
+  overflow-x: clip;
 }
 
 .tabular-nums {

@@ -7,35 +7,32 @@ import type {
 } from "@/lib/types/database";
 
 const TAG_BASE =
-  "inline-flex items-center gap-1.5 px-2 py-[3px] rounded-md border text-[11px] font-medium tracking-[0.01em] leading-tight whitespace-nowrap";
+  "inline-flex items-center px-2 py-[3px] rounded-[5px] text-[11px] font-medium leading-tight whitespace-nowrap";
 
 export function SeverityBadge({
   severity,
   variant = "pill",
 }: {
   severity: RiskSeverity;
-  variant?: "pill" | "dot";
+  variant?: "pill" | "text" | "dot";
 }) {
-  if (variant === "dot") {
+  if (variant === "text" || variant === "dot") {
     if (severity === "high") {
       return (
-        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-status-critical whitespace-nowrap">
-          <span className="h-1.5 w-1.5 rounded-full bg-status-critical shrink-0" />
+        <span className="text-[11.5px] font-medium text-status-critical whitespace-nowrap">
           High
         </span>
       );
     }
     if (severity === "medium") {
       return (
-        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-status-warning whitespace-nowrap">
-          <span className="h-1.5 w-1.5 rounded-full bg-status-warning shrink-0" />
+        <span className="text-[11.5px] font-medium text-status-warning whitespace-nowrap">
           Medium
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-ink-secondary whitespace-nowrap">
-        <span className="h-1.5 w-1.5 rounded-full bg-ink-muted shrink-0" />
+      <span className="text-[11.5px] font-medium text-ink-secondary whitespace-nowrap">
         Low
       </span>
     );
@@ -43,26 +40,20 @@ export function SeverityBadge({
 
   if (severity === "high") {
     return (
-      <span
-        className={`${TAG_BASE} bg-status-critical-bg border-status-critical-border text-status-critical`}
-      >
+      <span className={`${TAG_BASE} bg-status-critical-bg text-status-critical`}>
         High
       </span>
     );
   }
   if (severity === "medium") {
     return (
-      <span
-        className={`${TAG_BASE} bg-status-warning-bg border-status-warning-border text-status-warning`}
-      >
+      <span className={`${TAG_BASE} bg-status-warning-bg text-status-warning`}>
         Medium
       </span>
     );
   }
   return (
-    <span
-      className={`${TAG_BASE} bg-status-neutral-bg border-status-neutral-border text-status-neutral`}
-    >
+    <span className={`${TAG_BASE} bg-status-neutral-bg text-status-neutral`}>
       Low
     </span>
   );
@@ -71,18 +62,13 @@ export function SeverityBadge({
 export function AlertStatusBadge({ status }: { status: AlertStatus }) {
   if (status === "resolved") {
     return (
-      <span
-        className={`${TAG_BASE} bg-surface-subtle border-border-subtle text-ink-secondary`}
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-status-healthy shrink-0" />
+      <span className={`${TAG_BASE} bg-status-neutral-bg text-status-neutral`}>
         Resolved
       </span>
     );
   }
   return (
-    <span
-      className={`${TAG_BASE} bg-brand-primary-soft/85 border-brand-primary/15 text-brand-primary`}
-    >
+    <span className={`${TAG_BASE} bg-brand-primary-soft text-brand-primary`}>
       Open
     </span>
   );
@@ -91,17 +77,13 @@ export function AlertStatusBadge({ status }: { status: AlertStatus }) {
 export function TxTypeBadge({ txType }: { txType: TransactionType }) {
   if (txType === "credit") {
     return (
-      <span
-        className={`${TAG_BASE} bg-status-healthy-bg border-status-healthy-border text-status-healthy`}
-      >
+      <span className={`${TAG_BASE} bg-status-healthy-bg text-status-healthy`}>
         Credit
       </span>
     );
   }
   return (
-    <span
-      className={`${TAG_BASE} bg-status-neutral-bg border-status-neutral-border text-status-neutral`}
-    >
+    <span className={`${TAG_BASE} bg-status-neutral-bg text-status-neutral`}>
       Debit
     </span>
   );
@@ -110,27 +92,27 @@ export function TxTypeBadge({ txType }: { txType: TransactionType }) {
 const DISPOSITION_MAP: Record<EmailDisposition, { label: string; cls: string }> = {
   posted: {
     label: "Posted",
-    cls: "bg-status-healthy-bg border-status-healthy-border text-status-healthy",
+    cls: "bg-status-healthy-bg text-status-healthy",
   },
   duplicate: {
     label: "Duplicate",
-    cls: "bg-status-neutral-bg border-status-neutral-border text-status-neutral",
+    cls: "bg-status-neutral-bg text-status-neutral",
   },
   non_transaction: {
     label: "Notice",
-    cls: "bg-status-neutral-bg border-status-neutral-border text-status-neutral",
+    cls: "bg-status-neutral-bg text-status-neutral",
   },
   unsuccessful_attempt: {
     label: "Failed",
-    cls: "bg-status-critical-bg border-status-critical-border text-status-critical",
+    cls: "bg-status-critical-bg text-status-critical",
   },
   unmapped_account: {
     label: "Unmapped",
-    cls: "bg-status-warning-bg border-status-warning-border text-status-warning",
+    cls: "bg-status-warning-bg text-status-warning",
   },
   validation_error: {
     label: "Error",
-    cls: "bg-status-critical-bg border-status-critical-border text-status-critical",
+    cls: "bg-status-critical-bg text-status-critical",
   },
 };
 
@@ -148,35 +130,21 @@ export function LiquidityStatusBadge({
   label: string;
   className?: string;
 }) {
-  const styles =
+  const badgeClass =
     status === "critical"
-      ? {
-          badge: "bg-status-critical-bg border-status-critical-border text-status-critical",
-          dot: "bg-status-critical",
-        }
+      ? "bg-status-critical-bg text-status-critical"
       : status === "watch"
-        ? {
-            badge: "bg-status-warning-bg border-status-warning-border text-status-warning",
-            dot: "bg-status-warning",
-          }
-        : {
-            badge: "bg-status-healthy-bg border-status-healthy-border text-status-healthy",
-            dot: "bg-status-healthy",
-          };
+        ? "bg-status-warning-bg text-status-warning"
+        : "bg-status-healthy-bg text-status-healthy";
 
-  return (
-    <span className={`${TAG_BASE} ${styles.badge} ${className}`}>
-      <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${styles.dot}`} />
-      {label}
-    </span>
-  );
+  return <span className={`${TAG_BASE} ${badgeClass} ${className}`}>{label}</span>;
 }
 
 const REFERENCE_INTERACTIVE_CLS =
-  "inline-flex items-center px-2 py-[3px] rounded-md border border-brand-primary/15 bg-brand-primary-soft/75 text-brand-primary hover:bg-brand-primary-soft hover:border-brand-primary/30 text-[11.5px] font-medium tracking-[0.02em] tabular-nums transition-colors cursor-pointer whitespace-nowrap";
+  "inline-flex items-center px-2 py-[3px] rounded-[5px] bg-surface-subtle hover:bg-brand-primary-soft text-brand-primary text-[11.5px] font-medium tracking-[0.015em] tabular-nums transition-colors cursor-pointer whitespace-nowrap";
 
 const REFERENCE_STATIC_CLS =
-  "inline-flex items-center px-2 py-[3px] rounded-md border border-border-subtle bg-surface-subtle text-ink-secondary text-[11.5px] font-medium tracking-[0.02em] tabular-nums whitespace-nowrap";
+  "inline-flex items-center px-2 py-[3px] rounded-[5px] bg-surface-subtle text-ink-secondary text-[11.5px] font-medium tracking-[0.015em] tabular-nums whitespace-nowrap";
 
 export function ReferenceChip({
   reference,

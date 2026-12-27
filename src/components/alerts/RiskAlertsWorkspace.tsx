@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useMemo, useState, type FormEvent } from "react";
-import { FileText, RotateCcw } from "lucide-react";
+import { Check, FileText, RotateCcw } from "lucide-react";
 import { ActionToast, type ToastState } from "@/components/shared/ActionToast";
 import { InlineNotice } from "@/components/shared/InlineNotice";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
@@ -295,25 +295,18 @@ export function RiskAlertsWorkspace({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pb-2.5 lg:pb-2">
-          <div className="hidden xl:inline-flex items-center gap-1.5 mr-1 text-[11.5px] tabular-nums">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-subtle border border-border-subtle text-ink-primary font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-status-critical shrink-0" />
-              <span>{counts.highOpen}</span>
-              <span className="font-normal text-ink-secondary">high</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-subtle border border-border-subtle text-ink-primary font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-status-warning shrink-0" />
-              <span>{counts.mediumOpen}</span>
-              <span className="font-normal text-ink-secondary">medium</span>
-            </span>
-          </div>
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 pb-3 lg:pb-2 w-full lg:w-auto">
+          <p className="hidden xl:block text-xs text-ink-muted tabular-nums mr-2">
+            <span className="font-medium text-ink-primary">{counts.highOpen}</span> high
+            <span className="mx-1.5 text-border-strong">/</span>
+            <span className="font-medium text-ink-primary">{counts.mediumOpen}</span> medium
+          </p>
 
           <select
             aria-label="Company"
             value={companyFilter}
             onChange={(e) => setCompanyFilter(e.target.value)}
-            className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
+            className="w-full sm:w-auto px-2.5 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
           >
             <option value="all">All companies</option>
             {companies.map(([slug, name]) => (
@@ -327,7 +320,7 @@ export function RiskAlertsWorkspace({
             aria-label="Severity"
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
-            className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
+            className="w-full sm:w-auto px-2.5 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
           >
             <option value="all">All severities</option>
             <option value="high">High</option>
@@ -339,7 +332,7 @@ export function RiskAlertsWorkspace({
             aria-label="Rule"
             value={ruleFilter}
             onChange={(e) => setRuleFilter(e.target.value)}
-            className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
+            className="w-full sm:w-auto px-2.5 py-1.5 text-xs font-medium rounded-lg border border-border-strong/80 bg-white text-ink-primary focus:outline-none focus:border-brand-primary"
           >
             <option value="all">All rules</option>
             {Object.entries(RISK_RULE_LABELS).map(([key, label]) => (
@@ -353,7 +346,7 @@ export function RiskAlertsWorkspace({
 
       {/* Master-Detail Investigation Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-5 bg-white border border-border-subtle rounded-xl overflow-hidden max-h-[740px] flex flex-col">
+        <div className="lg:col-span-5 bg-white border border-border-subtle rounded-xl overflow-hidden max-h-[380px] lg:max-h-[740px] flex flex-col">
           <div className="px-4 py-3 border-b border-border-subtle flex items-center justify-between text-xs text-ink-muted">
             <span className="font-medium">Alert queue</span>
             <span className="tabular-nums">{filteredAlerts.length}</span>
@@ -382,17 +375,11 @@ export function RiskAlertsWorkspace({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <SeverityBadge severity={alert.severity} variant="dot" />
+                        <SeverityBadge severity={alert.severity} variant="text" />
                         <span aria-hidden="true" className="text-border-strong text-[11px]">
                           ·
                         </span>
-                        <span
-                          className={`text-[11.5px] font-medium capitalize ${
-                            alert.status === "open"
-                              ? "text-brand-primary"
-                              : "text-ink-muted"
-                          }`}
-                        >
+                        <span className="text-[11.5px] text-ink-muted capitalize">
                           {alert.status}
                         </span>
                       </div>
@@ -418,7 +405,7 @@ export function RiskAlertsWorkspace({
           </div>
         </div>
 
-        <div className="lg:col-span-7 bg-white border border-border-subtle rounded-xl p-6">
+        <div className="lg:col-span-7 bg-white border border-border-subtle rounded-xl p-4 sm:p-6">
           {!activeAlert ? (
             <p className="py-12 text-center text-sm text-ink-muted">
               {isOfficer
@@ -430,11 +417,11 @@ export function RiskAlertsWorkspace({
               <div className="pb-5 border-b border-border-subtle">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <AlertStatusBadge status={activeAlert.status} />
-                  <SeverityBadge severity={activeAlert.severity} variant="dot" />
+                  <SeverityBadge severity={activeAlert.severity} variant="pill" />
                   <span className="text-xs text-ink-muted">
                     {RISK_RULE_LABELS[activeAlert.ruleType]}
                   </span>
-                  <span className="ml-auto text-xs text-ink-muted tabular-nums">
+                  <span className="sm:ml-auto text-xs text-ink-muted tabular-nums">
                     {formatWatDateTime(activeAlert.triggeredAt)} WAT
                   </span>
                 </div>
@@ -456,8 +443,11 @@ export function RiskAlertsWorkspace({
                 </p>
 
                 {activeAlert.status === "resolved" && activeAlert.resolvedAt && (
-                  <div className="mt-3 flex items-center gap-2 rounded-lg border border-border-subtle bg-surface-sidebar px-3.5 py-2.5 text-xs text-ink-secondary tabular-nums">
-                    <span className="h-1.5 w-1.5 rounded-full bg-status-healthy shrink-0" />
+                  <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-secondary tabular-nums">
+                    <Check
+                      className="h-3.5 w-3.5 text-brand-primary shrink-0"
+                      strokeWidth={1.75}
+                    />
                     <span>
                       Resolved by{" "}
                       <span className="font-medium text-ink-primary">
@@ -465,7 +455,7 @@ export function RiskAlertsWorkspace({
                       </span>{" "}
                       on {formatWatDateTime(activeAlert.resolvedAt)} WAT
                     </span>
-                  </div>
+                  </p>
                 )}
               </div>
 

@@ -375,11 +375,11 @@ export function CompanyProfileView({
                 <div className="mt-2 flex items-center gap-3">
                   <div className="flex-1 h-1.5 bg-surface-subtle rounded-full overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#1d6f5d]"
+                      className="h-full rounded-full bg-[#0f6b58]"
                       style={{ width: `${Math.min(cp.sharePct, 100)}%` }}
                     />
                   </div>
-                  <span className="text-[11px] text-ink-muted w-24 text-right">
+                  <span className="text-[11px] text-ink-muted w-24 shrink-0 text-right whitespace-nowrap">
                     {cp.sharePct.toFixed(1)}% · {cp.transactionCount} txns
                   </span>
                 </div>
@@ -390,7 +390,7 @@ export function CompanyProfileView({
       </div>
 
       {/* Configurable Risk Thresholds */}
-      <section className="bg-white border border-border-subtle rounded-xl p-6">
+      <section className="bg-white border border-border-subtle rounded-xl p-4 sm:p-6">
         <div className="mb-5">
           <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
             Risk Thresholds
@@ -519,7 +519,7 @@ export function CompanyProfileView({
 
       {/* Risk Alerts */}
       <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between gap-4">
+        <div className="px-4 sm:px-6 py-4 border-b border-border-subtle flex items-center justify-between gap-4">
           <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
             Risk Alerts
             <span className="ml-2 text-xs font-normal text-ink-muted tabular-nums">
@@ -535,7 +535,7 @@ export function CompanyProfileView({
         </div>
         <div className="divide-y divide-border-subtle">
           {alerts.length === 0 ? (
-            <p className="px-6 py-8 text-center text-sm text-ink-muted">
+            <p className="px-4 sm:px-6 py-8 text-center text-sm text-ink-muted">
               No risk alerts under current thresholds.
             </p>
           ) : (
@@ -543,15 +543,15 @@ export function CompanyProfileView({
               <Link
                 key={alert.id}
                 href={`/alerts?alertId=${alert.id}`}
-                className="block px-6 py-4 hover:bg-surface-hover transition-colors"
+                className="block px-4 sm:px-6 py-4 hover:bg-surface-hover transition-colors"
               >
                 <div className="flex flex-wrap items-center gap-2.5">
                   <AlertStatusBadge status={alert.status} />
-                  <SeverityBadge severity={alert.severity} variant="dot" />
+                  <SeverityBadge severity={alert.severity} variant="text" />
                   <span className="text-xs text-ink-muted">
                     {RISK_RULE_LABELS[alert.ruleType]}
                   </span>
-                  <span className="ml-auto text-xs text-ink-muted tabular-nums">
+                  <span className="sm:ml-auto text-xs text-ink-muted tabular-nums">
                     {formatWatDateTime(alert.triggeredAt)}
                   </span>
                 </div>
@@ -567,16 +567,10 @@ export function CompanyProfileView({
 
       {failedAttempts.length > 0 && (
         <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-border-subtle">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-status-critical shrink-0"
-              />
-              <h2 className="text-[14px] font-semibold text-ink-primary">
-                Unsuccessful Debit Attempts ({failedAttempts.length})
-              </h2>
-            </div>
+          <div className="px-4 sm:px-6 py-4 border-b border-border-subtle">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+              Unsuccessful Debit Attempts ({failedAttempts.length})
+            </h2>
             <p className="mt-0.5 text-xs text-ink-secondary">
               Excluded from balances and cash flows.
             </p>
@@ -585,7 +579,7 @@ export function CompanyProfileView({
             {failedAttempts.map((item) => (
               <div
                 key={item.rawEmailId}
-                className="px-6 py-3.5 flex items-center justify-between gap-4"
+                className="px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4"
               >
                 <div className="min-w-0">
                   <p className="text-[13px] font-medium text-ink-primary">
@@ -601,7 +595,7 @@ export function CompanyProfileView({
                 <button
                   type="button"
                   onClick={() => setSelectedEmailId(item.rawEmailId)}
-                  className="text-xs font-medium text-brand-accent hover:underline shrink-0 cursor-pointer"
+                  className="self-start sm:self-auto text-xs font-medium text-brand-accent hover:underline shrink-0 cursor-pointer"
                 >
                   View email
                 </button>
@@ -613,7 +607,7 @@ export function CompanyProfileView({
 
       {/* Recent Company Transactions */}
       <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between gap-4">
+        <div className="px-4 sm:px-6 py-4 border-b border-border-subtle flex items-center justify-between gap-4">
           <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
             Latest Transactions
           </h2>

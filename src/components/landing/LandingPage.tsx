@@ -87,7 +87,7 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
   const primaryHref = isAuthenticated ? "/dashboard" : "/login";
 
   return (
-    <div className="min-h-screen bg-white text-ink-primary">
+    <div className="min-h-screen bg-white text-ink-primary overflow-x-clip">
       {/* Top Navigation */}
       <header className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur-sm border-b border-border-subtle/80">
         <div className="max-w-[1200px] mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">

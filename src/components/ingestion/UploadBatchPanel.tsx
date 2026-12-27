@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ChangeEvent, type DragEvent } from "react";
-import { Upload } from "lucide-react";
+import { Check, Upload } from "lucide-react";
 import { ActionToast, type ToastState } from "@/components/shared/ActionToast";
 import { InlineNotice } from "@/components/shared/InlineNotice";
 import { RawEmailDrawer } from "@/components/shared/RawEmailDrawer";
@@ -185,7 +185,7 @@ export function UploadBatchPanel({
             }}
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
-            className={`rounded-xl border border-dashed px-6 py-10 text-center transition-colors ${
+            className={`rounded-xl border border-dashed px-4 sm:px-6 py-8 sm:py-10 text-center transition-colors ${
               dragging
                 ? "border-brand-primary bg-brand-primary-soft/50"
                 : "border-border-strong bg-surface-sidebar hover:border-brand-primary/60 hover:bg-brand-primary-soft/20"
@@ -220,11 +220,11 @@ export function UploadBatchPanel({
           )}
 
           {lastUpload && (
-            <div className="rounded-xl bg-white border border-border-strong/75 px-5 py-4 space-y-3 shadow-[0_1px_2px_rgba(11,21,39,0.03)]">
+            <div className="rounded-xl bg-white border border-border-strong/75 px-4 sm:px-5 py-4 space-y-3 shadow-[0_1px_2px_rgba(11,21,39,0.03)]">
               <div className="flex items-center gap-2 text-[13px] font-semibold text-ink-primary">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full bg-status-healthy shrink-0"
+                <Check
+                  className="h-4 w-4 text-status-healthy shrink-0"
+                  strokeWidth={1.85}
                 />
                 <span>
                   Processed {lastUpload.fileName} ({lastUpload.fileFormat.toUpperCase()})
@@ -253,7 +253,7 @@ export function UploadBatchPanel({
         </section>
       ) : (
         <section className="space-y-4">
-          <div className="rounded-xl border border-border-subtle bg-surface-sidebar px-6 py-5">
+          <div className="rounded-xl border border-border-subtle bg-surface-sidebar px-4 sm:px-6 py-5">
             <h2 className="text-[14px] font-semibold text-ink-primary">
               Read-only access
             </h2>
@@ -272,7 +272,7 @@ export function UploadBatchPanel({
       {/* Upload Batches Table */}
       {(isOfficer || batches.length > 0) && (
         <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between">
+          <div className="px-4 sm:px-5 py-4 border-b border-border-subtle flex items-center justify-between">
             <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
               Upload Batches
             </h2>
@@ -316,7 +316,7 @@ export function UploadBatchPanel({
                     >
                       <td className="px-5 py-3.5 text-[13px] font-medium text-ink-primary whitespace-nowrap">
                         {batch.file_name}
-                        <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-[10px] font-semibold tracking-[0.04em] uppercase text-ink-secondary">
+                        <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded bg-surface-subtle text-[10px] font-semibold tracking-[0.04em] uppercase text-ink-secondary">
                           {batch.file_format}
                         </span>
                       </td>
@@ -373,7 +373,7 @@ export function UploadBatchPanel({
 
       {/* Email Audit Table */}
       <section className="bg-white border border-border-subtle rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-border-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="px-4 sm:px-6 py-4 border-b border-border-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
             Email Audit
           </h2>

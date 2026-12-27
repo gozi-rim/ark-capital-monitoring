@@ -54,7 +54,7 @@ export default async function CompaniesPage() {
               <Link
                 key={company.companyId}
                 href={`/companies/${company.slug}`}
-                className="group block bg-white border border-border-subtle rounded-xl p-6 hover:border-border-strong hover:shadow-[0_6px_18px_-12px_rgba(15,41,66,0.18)] transition-[border-color,box-shadow] duration-200"
+                className="group block bg-white border border-border-subtle rounded-xl p-5 sm:p-6 hover:border-border-strong hover:shadow-[0_6px_18px_-12px_rgba(15,41,66,0.18)] transition-[border-color,box-shadow] duration-200"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -92,7 +92,7 @@ export default async function CompaniesPage() {
                   />
                 </div>
 
-                <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
+                <dl className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   <div className="rounded-lg bg-surface-subtle px-4 py-3">
                     <dt className="text-xs text-ink-muted">Estimated balance</dt>
                     <dd className="mt-1 text-[16px] font-semibold text-ink-primary">
@@ -128,9 +128,8 @@ export default async function CompaniesPage() {
                     <dd className="mt-1 text-[15px] font-semibold text-ink-primary tabular-nums">
                       {alertCounts.open}
                       {alertCounts.high > 0 && (
-                        <span className="ml-2 inline-flex items-center gap-1 px-1.5 py-[2px] rounded-md bg-status-critical-bg border border-status-critical-border text-[11px] font-medium text-status-critical align-middle">
-                          <span className="h-1.5 w-1.5 rounded-full bg-status-critical shrink-0" />
-                          {alertCounts.high} high
+                        <span className="ml-1.5 text-xs font-normal text-ink-muted">
+                          ({alertCounts.high} high)
                         </span>
                       )}
                     </dd>

@@ -101,7 +101,7 @@ export function CashFlowCharts({
 
   const wrapperClass = bare
     ? ""
-    : "bg-surface-card border border-border-subtle rounded-xl p-6";
+    : "bg-surface-card border border-border-subtle rounded-xl p-4 sm:p-6";
 
   if (data.length === 0) {
     return (
@@ -136,7 +136,7 @@ export function CashFlowCharts({
           {mode === "cashflow" ? (
             <div className="flex items-center gap-4 text-xs text-ink-secondary">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#1d6f5d]" />
+                <span className="h-2 w-2 rounded-full bg-[#0f6b58]" />
                 Inflows
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -152,7 +152,7 @@ export function CashFlowCharts({
               </span>
               {typeof liquidityFloorKobo === "number" && (
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-0.5 w-3 bg-[#8f2432]" />
+                  <span className="h-0.5 w-3 bg-[#b42336]" />
                   Liquidity floor
                 </span>
               )}
@@ -160,11 +160,11 @@ export function CashFlowCharts({
           )}
         </div>
 
-        <div className="inline-flex rounded-lg bg-surface-subtle p-1 self-start sm:self-auto">
+        <div className="inline-flex rounded-lg bg-surface-subtle p-1 self-start sm:self-auto max-w-full overflow-x-auto">
           <button
             type="button"
             onClick={() => setMode("cashflow")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer whitespace-nowrap ${
               mode === "cashflow"
                 ? "bg-white text-ink-primary shadow-[0_1px_2px_rgba(11,21,39,0.06)]"
                 : "text-ink-secondary hover:text-ink-primary"
@@ -175,7 +175,7 @@ export function CashFlowCharts({
           <button
             type="button"
             onClick={() => setMode("balance")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer whitespace-nowrap ${
               mode === "balance"
                 ? "bg-white text-ink-primary shadow-[0_1px_2px_rgba(11,21,39,0.06)]"
                 : "text-ink-secondary hover:text-ink-primary"
@@ -186,14 +186,14 @@ export function CashFlowCharts({
         </div>
       </div>
 
-      <div className="h-[272px] w-full">
+      <div className="h-[236px] sm:h-[272px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           {mode === "cashflow" ? (
             <AreaChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id={inflowGradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#1d6f5d" stopOpacity={0.12} />
-                  <stop offset="100%" stopColor="#1d6f5d" stopOpacity={0} />
+                  <stop offset="0%" stopColor="#0f6b58" stopOpacity={0.12} />
+                  <stop offset="100%" stopColor="#0f6b58" stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id={outflowGradId} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#1b4f8a" stopOpacity={0.1} />
@@ -224,10 +224,10 @@ export function CashFlowCharts({
                 type="monotone"
                 dataKey="inflowsKobo"
                 name="Inflows"
-                stroke="#1d6f5d"
+                stroke="#0f6b58"
                 strokeWidth={1.85}
                 fill={`url(#${inflowGradId})`}
-                activeDot={{ r: 4, fill: "#1d6f5d", stroke: "#ffffff", strokeWidth: 2 }}
+                activeDot={{ r: 4, fill: "#0f6b58", stroke: "#ffffff", strokeWidth: 2 }}
               />
               <Area
                 type="monotone"
@@ -271,12 +271,12 @@ export function CashFlowCharts({
               {typeof liquidityFloorKobo === "number" && (
                 <ReferenceLine
                   y={liquidityFloorKobo}
-                  stroke="#8f2432"
+                  stroke="#b42336"
                   strokeDasharray="4 4"
                   label={{
                     value: `Floor ${formatNgnCompact(liquidityFloorKobo)}`,
                     position: "insideTopRight",
-                    fill: "#8f2432",
+                    fill: "#b42336",
                     fontSize: 11,
                   }}
                 />

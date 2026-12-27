@@ -125,15 +125,15 @@ const PRIORITY_STYLES: Record<
 > = {
   immediate: {
     label: "Immediate",
-    cls: "bg-status-critical-bg border-status-critical-border text-status-critical",
+    cls: "bg-status-critical-bg text-status-critical",
   },
   short_term: {
     label: "Short term",
-    cls: "bg-status-warning-bg border-status-warning-border text-status-warning",
+    cls: "bg-status-warning-bg text-status-warning",
   },
   monitoring: {
     label: "Monitoring",
-    cls: "bg-status-neutral-bg border-status-neutral-border text-status-neutral",
+    cls: "bg-status-neutral-bg text-status-neutral",
   },
 };
 
@@ -373,7 +373,7 @@ export function IntelligenceWorkspace({
           })}
         </div>
 
-        <div className="inline-flex rounded-lg bg-surface-subtle p-1 self-start sm:self-auto mb-2">
+        <div className="inline-flex rounded-lg bg-surface-subtle p-1 self-start sm:self-auto mb-2 max-w-full overflow-x-auto">
           {canViewPortfolio && (
             <button
               type="button"
@@ -481,7 +481,7 @@ export function IntelligenceWorkspace({
           ) : (
             <article className="bg-white border border-border-subtle rounded-xl overflow-hidden divide-y divide-border-subtle">
               {/* Executive Summary & Liquidity */}
-              <section className="p-6 sm:p-7">
+              <section className="p-4 sm:p-7">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   <div className="lg:col-span-7">
                     <h3 className="text-[14px] font-semibold text-ink-primary">
@@ -516,7 +516,7 @@ export function IntelligenceWorkspace({
               </section>
 
               {/* Cash Flow Drivers */}
-              <section className="p-6 sm:p-7">
+              <section className="p-4 sm:p-7">
                 <h3 className="text-[14px] font-semibold text-ink-primary">
                   Cash flow drivers
                 </h3>
@@ -545,7 +545,7 @@ export function IntelligenceWorkspace({
               </section>
 
               {/* Unusual Activity & Risk Signals */}
-              <section className="p-6 sm:p-7">
+              <section className="p-4 sm:p-7">
                 <h3 className="text-[14px] font-semibold text-ink-primary">
                   Unusual activity and risk signals
                 </h3>
@@ -553,7 +553,7 @@ export function IntelligenceWorkspace({
                   {briefData.brief.unusualActivitiesAndRisks.map((risk) => (
                     <div key={risk.title} className="py-3.5 first:pt-1">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <SeverityBadge severity={risk.severity} variant="dot" />
+                        <SeverityBadge severity={risk.severity} variant="text" />
                         <p className="text-[13px] font-semibold text-ink-primary">
                           {risk.title}
                         </p>
@@ -572,7 +572,7 @@ export function IntelligenceWorkspace({
               </section>
 
               {/* Recommended Actions */}
-              <section className="p-6 sm:p-7">
+              <section className="p-4 sm:p-7">
                 <h3 className="text-[14px] font-semibold text-ink-primary">
                   Recommended actions
                 </h3>
@@ -583,7 +583,7 @@ export function IntelligenceWorkspace({
                       <div key={rec.action} className="py-3.5 first:pt-1">
                         <div className="flex flex-wrap items-center gap-2.5">
                           <span
-                            className={`inline-flex items-center px-2 py-[3px] rounded-md border text-[11px] font-medium tracking-[0.01em] leading-tight whitespace-nowrap ${style.cls}`}
+                            className={`inline-flex items-center px-2 py-[3px] rounded-[5px] text-[11px] font-medium leading-tight whitespace-nowrap ${style.cls}`}
                           >
                             {style.label}
                           </span>
@@ -610,7 +610,7 @@ export function IntelligenceWorkspace({
       ) : (
         <div key="qa" className="space-y-6 motion-page">
           {/* Q&A Composer */}
-          <section className="bg-white border border-border-subtle rounded-xl p-6 space-y-4">
+          <section className="bg-white border border-border-subtle rounded-xl p-4 sm:p-6 space-y-4">
             <form onSubmit={handleQaSubmit} className="flex flex-col sm:flex-row gap-2.5">
               <input
                 type="text"
@@ -620,7 +620,7 @@ export function IntelligenceWorkspace({
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 placeholder={`Ask about ${scope === "portfolio" ? "portfolio" : currentCompany?.companyName ?? "company"} balances, transfers, or dates...`}
-                className="flex-1 px-3.5 py-2.5 text-sm rounded-lg border border-border-strong/80 bg-white text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
+                className="flex-1 min-w-0 px-3.5 py-2.5 text-sm rounded-lg border border-border-strong/80 bg-white text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/10"
               />
               <button
                 type="submit"
@@ -663,7 +663,7 @@ export function IntelligenceWorkspace({
               {qaHistory.map((entry) => (
                 <article
                   key={entry.id}
-                  className="bg-white border border-border-subtle rounded-xl p-6 space-y-4"
+                  className="bg-white border border-border-subtle rounded-xl p-4 sm:p-6 space-y-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border-subtle">
                     <p className="text-[14px] font-semibold text-ink-primary">

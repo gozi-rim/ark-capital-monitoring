@@ -115,7 +115,7 @@ export function AppShell({
         setNotificationsOpen(false);
       }
     }
-    function handleMouseDown(event: MouseEvent) {
+    function handlePointerDown(event: PointerEvent) {
       if (
         notificationsRef.current &&
         !notificationsRef.current.contains(event.target as Node)
@@ -124,10 +124,10 @@ export function AppShell({
       }
     }
     window.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("pointerdown", handlePointerDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
     };
   }, [notificationsOpen]);
 
@@ -235,10 +235,8 @@ export function AppShell({
                 className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-2 text-ink-muted hover:text-ink-primary transition-colors cursor-pointer shrink-0"
               >
                 <span
-                  className={`text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded-md transition-colors ${
-                    highlightParent
-                      ? "bg-brand-primary/10 text-brand-primary"
-                      : "bg-white border border-border-subtle text-ink-secondary"
+                  className={`text-[11.5px] font-medium tabular-nums ${
+                    highlightParent ? "text-brand-primary" : "text-ink-muted"
                   }`}
                 >
                   {companies.length}
@@ -296,18 +294,10 @@ export function AppShell({
 
             {isAlerts && openAlertsCount > 0 && (
               <span
-                className={
-                  isActive
-                    ? "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums bg-brand-primary text-white"
-                    : "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums bg-white border border-border-subtle text-ink-primary"
-                }
+                className={`text-[11.5px] tabular-nums ${
+                  isActive ? "font-semibold text-brand-primary" : "font-medium text-ink-muted"
+                }`}
               >
-                {!isActive && highAlertsCount > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-status-critical shrink-0"
-                  />
-                )}
                 {openAlertsCount}
               </span>
             )}
@@ -318,7 +308,7 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen flex bg-surface-canvas text-ink-primary">
+    <div className="min-h-screen flex bg-surface-canvas text-ink-primary overflow-x-clip">
       {/* Desktop Sidebar */}
       <aside
         className={`hidden md:flex shrink-0 flex-col bg-surface-sidebar border-r border-border-subtle sticky top-0 h-screen z-40 overflow-visible transition-[width] duration-200 ease-out motion-reduce:transition-none ${
@@ -462,7 +452,7 @@ export function AppShell({
 
       {/* Workspace Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-surface-canvas border-b border-border-subtle/80 px-5 sm:px-8 flex items-center justify-between gap-4 shrink-0 sticky top-0 z-30">
+        <header className="h-16 bg-surface-canvas border-b border-border-subtle/80 px-4 sm:px-8 flex items-center justify-between gap-4 shrink-0 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -476,14 +466,13 @@ export function AppShell({
               <ArkLogo size="sm" />
             </Link>
             {!supabaseConfigured && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-status-warning bg-status-warning-bg border border-status-warning-border px-2.5 py-1 rounded-md">
-                <span className="h-1.5 w-1.5 rounded-full bg-status-warning" />
+              <span className="inline-flex items-center text-xs font-medium text-status-warning bg-status-warning-bg px-2.5 py-1 rounded-[5px]">
                 Database setup pending
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <div ref={notificationsRef} className="relative">
               <button
                 type="button"
@@ -503,76 +492,98 @@ export function AppShell({
               </button>
 
               {notificationsOpen && (
-                <div
-                  role="dialog"
-                  aria-label="Notifications"
-                  className="absolute right-0 top-full mt-2 w-[360px] max-w-[calc(100vw-2rem)] bg-white border border-border-subtle rounded-xl shadow-[0_16px_40px_-16px_rgba(11,21,39,0.22)] z-50 overflow-hidden motion-dropdown"
-                >
-                  <div className="px-4 py-3 border-b border-border-subtle flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-semibold text-ink-primary">
-                      Notifications
-                    </span>
-                    {hasUnread && (
-                      <button
-                        type="button"
-                        onClick={handleMarkAllRead}
-                        className="text-xs font-medium text-brand-accent hover:underline cursor-pointer"
-                      >
-                        Mark all read
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="max-h-[340px] overflow-y-auto divide-y divide-border-subtle">
-                    {notifications.length === 0 ? (
-                      <p className="px-4 py-8 text-center text-xs text-ink-muted">
-                        No notifications right now.
-                      </p>
-                    ) : (
-                      notifications.map((item) => {
-                        const dotClass =
-                          item.severity === "high"
-                            ? "bg-status-critical"
-                            : item.severity === "medium"
-                              ? "bg-status-warning"
-                              : "bg-ink-muted";
-                        return (
-                          <Link
-                            key={item.id}
-                            href={item.href}
-                            onClick={() => setNotificationsOpen(false)}
-                            className="flex items-start gap-2.5 px-4 py-3 hover:bg-surface-hover transition-colors"
+                <>
+                  <div
+                    aria-hidden="true"
+                    onClick={() => setNotificationsOpen(false)}
+                    className="sm:hidden fixed inset-0 top-16 z-40 bg-[#0b1527]/15"
+                  />
+                  <div
+                    role="dialog"
+                    aria-label="Notifications"
+                    className="fixed left-4 right-4 top-[4.5rem] w-auto max-h-[calc(100dvh-5.5rem)] flex flex-col sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[360px] sm:max-w-[calc(100vw-2rem)] sm:max-h-[440px] bg-white border border-border-subtle rounded-xl shadow-[0_16px_40px_-16px_rgba(11,21,39,0.22)] z-50 overflow-hidden motion-dropdown"
+                  >
+                    <div className="px-4 py-3 border-b border-border-subtle flex items-center justify-between gap-2 shrink-0">
+                      <span className="text-[13px] font-semibold text-ink-primary">
+                        Notifications
+                      </span>
+                      <div className="flex items-center gap-3">
+                        {hasUnread && (
+                          <button
+                            type="button"
+                            onClick={handleMarkAllRead}
+                            className="text-xs font-medium text-brand-accent hover:underline cursor-pointer"
                           >
-                            <span
-                              aria-hidden="true"
-                              className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${dotClass}`}
-                            />
-                            <div className="min-w-0 flex-1">
+                            Mark all read
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setNotificationsOpen(false)}
+                          aria-label="Close notifications"
+                          className="sm:hidden h-7 w-7 inline-flex items-center justify-center rounded-md text-ink-muted hover:text-ink-primary hover:bg-surface-subtle cursor-pointer"
+                        >
+                          <X className="h-4 w-4" strokeWidth={1.65} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-border-subtle">
+                      {notifications.length === 0 ? (
+                        <p className="px-4 py-8 text-center text-xs text-ink-muted">
+                          No notifications right now.
+                        </p>
+                      ) : (
+                        notifications.map((item) => {
+                          const severityColor =
+                            item.severity === "high"
+                              ? "text-status-critical"
+                              : item.severity === "medium"
+                                ? "text-status-warning"
+                                : "text-ink-muted";
+                          const severityLabel =
+                            item.severity === "high"
+                              ? "High"
+                              : item.severity === "medium"
+                                ? "Medium"
+                                : "Low";
+                          return (
+                            <Link
+                              key={item.id}
+                              href={item.href}
+                              onClick={() => setNotificationsOpen(false)}
+                              className="block px-4 py-3 hover:bg-surface-hover transition-colors"
+                            >
                               <p className="text-[13px] font-medium text-ink-primary leading-snug">
                                 {item.title}
                               </p>
-                              <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
-                                {item.companyName} · {formatWatDateTime(item.triggeredAt)}
-                              </p>
-                            </div>
-                          </Link>
-                        );
-                      })
+                              <div className="mt-1 flex items-center justify-between gap-2 text-[11px] tabular-nums">
+                                <span className="text-ink-muted truncate">
+                                  {item.companyName} · {formatWatDateTime(item.triggeredAt)}
+                                </span>
+                                <span className={`shrink-0 font-medium ${severityColor}`}>
+                                  {severityLabel}
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {openAlertsCount > 0 && (
+                      <div className="px-4 py-2.5 border-t border-border-subtle bg-surface-sidebar/60 text-center shrink-0">
+                        <Link
+                          href="/alerts"
+                          onClick={() => setNotificationsOpen(false)}
+                          className="text-xs font-medium text-brand-accent hover:underline"
+                        >
+                          View all alerts ({openAlertsCount})
+                        </Link>
+                      </div>
                     )}
                   </div>
-
-                  {openAlertsCount > 0 && (
-                    <div className="px-4 py-2.5 border-t border-border-subtle bg-surface-sidebar/60 text-center">
-                      <Link
-                        href="/alerts"
-                        onClick={() => setNotificationsOpen(false)}
-                        className="text-xs font-medium text-brand-accent hover:underline"
-                      >
-                        View all alerts ({openAlertsCount})
-                      </Link>
-                    </div>
-                  )}
-                </div>
+                </>
               )}
             </div>
 
@@ -599,7 +610,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="flex-1 bg-surface-canvas px-5 sm:px-8 lg:px-10 py-7 max-w-[1280px] w-full mx-auto">
+        <main className="flex-1 bg-surface-canvas px-4 sm:px-8 lg:px-10 py-5 sm:py-7 max-w-[1280px] w-full mx-auto min-w-0">
           <div key={pathname} className="motion-page">
             {children}
           </div>

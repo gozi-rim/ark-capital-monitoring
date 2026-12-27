@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertCircle, Check } from "lucide-react";
+import { AlertCircle, Check, Info } from "lucide-react";
 
 export function InlineNotice({
   tone = "neutral",
@@ -14,11 +14,11 @@ export function InlineNotice({
 }) {
   const toneClasses =
     tone === "error"
-      ? "bg-[#fdfbfc] border-status-critical-border text-ink-primary"
+      ? "bg-[#fdf7f8] border-status-critical-border text-ink-primary"
       : tone === "warning"
-        ? "bg-[#fcfaf7] border-status-warning-border text-ink-primary"
+        ? "bg-[#fdfaf3] border-status-warning-border text-ink-primary"
         : tone === "success"
-          ? "bg-surface-sidebar border-border-strong/75 text-ink-primary"
+          ? "bg-surface-sidebar border-border-subtle text-ink-primary"
           : "bg-surface-sidebar border-border-subtle text-ink-secondary";
 
   const sizeClasses = compact
@@ -45,9 +45,9 @@ export function InlineNotice({
           strokeWidth={1.75}
         />
       ) : (
-        <span
-          aria-hidden="true"
-          className="mt-1.5 h-1.5 w-1.5 rounded-full bg-brand-primary shrink-0"
+        <Info
+          className="h-4 w-4 shrink-0 mt-0.5 text-brand-primary"
+          strokeWidth={1.65}
         />
       )}
       <div className="min-w-0 flex-1">{children}</div>

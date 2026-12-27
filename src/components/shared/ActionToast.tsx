@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { AlertCircle, Check, Info, X } from "lucide-react";
 
 export interface ToastState {
   id: number;
@@ -39,32 +39,40 @@ export function ActionToast({
     return null;
   }
 
-  const dotClass =
-    toast.tone === "error"
-      ? "bg-[#e57b84]"
-      : toast.tone === "info"
-        ? "bg-[#7cb1de]"
-        : "bg-[#5eb89e]";
-
   return createPortal(
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-[70] max-w-[380px] w-[calc(100vw-2.5rem)] sm:w-auto pointer-events-none"
+      className="fixed bottom-4 left-4 right-4 z-[70] sm:bottom-5 sm:left-auto sm:right-5 sm:max-w-[360px] sm:w-auto pointer-events-none"
     >
       <div
         key={toast.id}
-        className="pointer-events-auto flex items-center gap-3 rounded-xl bg-brand-primary text-white border border-white/12 px-4 py-3 shadow-[0_18px_40px_-14px_rgba(11,21,39,0.45)] motion-toast"
+        className="pointer-events-auto flex items-center gap-2.5 rounded-lg bg-white text-ink-primary border border-border-strong/80 px-3.5 py-2.5 shadow-[0_10px_28px_-10px_rgba(15,41,66,0.18)] motion-toast"
       >
-        <span aria-hidden="true" className={`h-2 w-2 rounded-full shrink-0 ${dotClass}`} />
-        <p className="flex-1 text-[13px] font-medium leading-snug text-white">
+        {toast.tone === "error" ? (
+          <AlertCircle
+            className="h-4 w-4 shrink-0 text-status-critical"
+            strokeWidth={1.75}
+          />
+        ) : toast.tone === "info" ? (
+          <Info
+            className="h-4 w-4 shrink-0 text-brand-primary"
+            strokeWidth={1.75}
+          />
+        ) : (
+          <Check
+            className="h-4 w-4 shrink-0 text-status-healthy"
+            strokeWidth={1.85}
+          />
+        )}
+        <p className="flex-1 text-[13px] font-medium leading-snug text-ink-primary">
           {toast.text}
         </p>
         <button
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss notification"
-          className="text-white/60 hover:text-white transition-colors shrink-0 cursor-pointer"
+          className="text-ink-muted hover:text-ink-primary transition-colors shrink-0 cursor-pointer p-0.5"
         >
           <X className="h-3.5 w-3.5" strokeWidth={1.75} />
         </button>
