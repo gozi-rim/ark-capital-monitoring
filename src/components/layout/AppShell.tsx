@@ -12,12 +12,16 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   ShieldAlert,
   Upload,
   X,
 } from "lucide-react";
-import { ArkLogo } from "@/components/brand/ArkLogo";
+import { ArkLogo, ArkLogoMark } from "@/components/brand/ArkLogo";
 import type { ShellNavData } from "@/lib/finance/queries";
+
+const SIDEBAR_STORAGE_KEY = "ark_sidebar_collapsed";
 
 function getInitials(name: string | null | undefined, email: string | null): string {
   const source = name?.trim() || email?.split("@")[0] || "AC";
@@ -53,9 +57,32 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [companiesExpanded, setCompaniesExpanded] = useState(
     () => pathname === "/companies" || pathname.startsWith("/companies/")
   );
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true") {
+        setSidebarCollapsed(true);
+      }
+    } catch {
+      // Ignore storage read errors in restricted contexts.
+    }
+  }, []);
+
+  function toggleDesktopSidebar() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage write errors.
+      }
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (!mobileMenuOpen) {
@@ -82,7 +109,13 @@ export function AppShell({
     router.refresh();
   }
 
-  function renderNavLinks(onNavigate?: () => void) {
+  function renderNavLinks(options?: {
+    onNavigate?: () => void;
+    collapsed?: boolean;
+  }) {
+    const onNavigate = options?.onNavigate;
+    const collapsed = Boolean(options?.collapsed);
+
     return NAV_ITEMS.map((item) => {
       const Icon = item.icon;
       const isActive =
@@ -92,6 +125,40 @@ export function AppShell({
       const isCompanies = item.href === "/companies";
       const isAlerts = item.href === "/alerts";
       const isCompanyDetail = pathname.startsWith("/companies/");
+
+      if (collapsed) {
+        const tooltipLabel = isCompanies && companies.length > 0
+          ? `${item.label} (${companies.length})`
+          : isAlerts && openAlertsCount > 0
+            ? `${item.label} (${openAlertsCount} open)`
+            : item.label;
+
+        return (
+          <div key={item.href}>
+            <Link
+              href={item.href}
+              onClick={onNavigate}
+              title={tooltipLabel}
+              aria-label={tooltipLabel}
+              className={`relative w-10 h-10 mx-auto rounded-lg flex items-center justify-center transition-colors ${
+                isActive
+                  ? "bg-brand-primary-soft text-brand-primary"
+                  : "text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary"
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.65} />
+              {isAlerts && openAlertsCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-2 right-2 h-1.5 w-1.5 rounded-full ${
+                    highAlertsCount > 0 ? "bg-status-critical" : "bg-ink-muted"
+                  }`}
+                />
+              )}
+            </Link>
+          </div>
+        );
+      }
 
       if (isCompanies && companies.length > 0) {
         const highlightParent = isActive && !isCompanyDetail;
@@ -195,29 +262,76 @@ export function AppShell({
   return (
     <div className="min-h-screen flex bg-surface-canvas text-ink-primary">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:w-[236px] shrink-0 flex-col bg-surface-sidebar border-r border-border-subtle sticky top-0 h-screen">
-        <div className="h-16 px-5 flex items-center gap-2.5 shrink-0">
-          <Link href="/dashboard" className="flex items-center">
-            <ArkLogo size="sm" />
-          </Link>
+      <aside
+        className={`hidden md:flex shrink-0 flex-col bg-surface-sidebar border-r border-border-subtle sticky top-0 h-screen overflow-x-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none ${
+          sidebarCollapsed ? "md:w-[68px]" : "md:w-[236px]"
+        }`}
+      >
+        <div
+          className={`h-16 flex items-center shrink-0 ${
+            sidebarCollapsed ? "justify-center px-0" : "px-5 gap-2.5"
+          }`}
+        >
+          {sidebarCollapsed ? (
+            <Link
+              href="/dashboard"
+              aria-label="Ark Capital Overview"
+              title="Ark Capital"
+              className="inline-flex items-center justify-center"
+            >
+              <ArkLogoMark size="sm" />
+            </Link>
+          ) : (
+            <Link href="/dashboard" className="flex items-center">
+              <ArkLogo size="sm" />
+            </Link>
+          )}
         </div>
 
-        <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto">
-          {renderNavLinks()}
+        <nav
+          className={`flex-1 py-2 space-y-0.5 overflow-y-auto ${
+            sidebarCollapsed ? "px-2" : "px-3"
+          }`}
+        >
+          {renderNavLinks({ collapsed: sidebarCollapsed })}
         </nav>
 
-        <div className="px-3 py-3 border-t border-border-subtle shrink-0">
-          {userEmail && (
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="btn-press w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg cursor-pointer"
+        <div
+          className={`py-3 border-t border-border-subtle shrink-0 ${
+            sidebarCollapsed ? "px-2" : "px-3"
+          }`}
+        >
+          {userEmail &&
+            (sidebarCollapsed ? (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                title="Sign out"
+                aria-label="Sign out"
+                className="btn-press w-10 h-10 mx-auto flex items-center justify-center text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg cursor-pointer"
+              >
+                <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.65} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="btn-press w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle rounded-lg cursor-pointer"
+              >
+                <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.65} />
+                <span>Sign out</span>
+              </button>
+            ))}
+          {sidebarCollapsed ? (
+            <p
+              title="NGN · WAT (UTC+1)"
+              className="pt-1.5 text-center text-[10px] font-medium text-ink-muted"
             >
-              <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.65} />
-              <span>Sign out</span>
-            </button>
+              NGN
+            </p>
+          ) : (
+            <p className="px-3 pt-1.5 text-[11px] text-ink-muted">NGN · WAT (UTC+1)</p>
           )}
-          <p className="px-3 pt-1.5 text-[11px] text-ink-muted">NGN · WAT (UTC+1)</p>
         </div>
       </aside>
 
@@ -250,7 +364,10 @@ export function AppShell({
             </div>
 
             <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
-              {renderNavLinks(() => setMobileMenuOpen(false))}
+              {renderNavLinks({
+                onNavigate: () => setMobileMenuOpen(false),
+                collapsed: false,
+              })}
             </nav>
 
             <div className="px-3 py-3 border-t border-border-subtle shrink-0">
@@ -274,6 +391,20 @@ export function AppShell({
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-16 bg-surface-canvas border-b border-border-subtle/80 px-5 sm:px-8 flex items-center justify-between gap-4 shrink-0 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={toggleDesktopSidebar}
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!sidebarCollapsed}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="btn-press hidden md:inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:text-ink-primary hover:bg-surface-subtle cursor-pointer"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4" strokeWidth={1.65} />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" strokeWidth={1.65} />
+              )}
+            </button>
             <button
               type="button"
               aria-label="Open navigation menu"
